@@ -34,6 +34,11 @@
       "bytes": "fe4fbfa9084440391f05007101010054"
     },
     {
+      "name": "escapeRoutePredicate",
+      "rva": 289669364,
+      "bytes": "fe4fbfa9e81902d0e10300aa08655a39"
+    },
+    {
       "name": "escapeRouteCall",
       "rva": 291431924,
       "bytes": "c046f99740650036e00313aa5e180194"

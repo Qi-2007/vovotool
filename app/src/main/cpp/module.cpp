@@ -163,13 +163,9 @@ bool probeLayout(P root){
     const bool ok=o.rootManager&&o.rootInput&&o.rootConfig&&classIs(keyboard,"Keyboard")&&
                   classIs(mouse,"Mouse")&&o.deviceType&&o.inputMode;
     if(ok){
-        // 国际服：探测 cursor 字段（PC 鼠标模式下值为 -1），供 Java 层 pointer capture 判定。
-        // 国服 cursor 是硬编码 0x340，国际服布局不同，这里运行时扫 manager 找 -1。
-        if(runtimeIsOS&&manager&&!o.cursor){
-            // 国际服真 cursor 字段 manager+0x300：视角模式=-1，UI 面板=非-1。
-            // 不能扫第一个 -1：manager+0x2fc 是恒定 -1 的无关字段。
-            o.cursor=0x300;
-        }
+        // 国际服光标字段 manager+0x310（国服 +0x340）：视角模式=-1，UI 面板=非-1。
+        // +0x300 是另一个恒定 -1 的无关 int，不能当光标用（真机对比验证）。
+        if(runtimeIsOS&&manager&&!o.cursor) o.cursor=0x310;
         inoff::probed=true;
         log("Input chain probed for this build");
     }else{
@@ -350,14 +346,10 @@ void tickHook(void* self,void* method){
             {
                 const int rawCursor=read<int>(manager+inoff::active.cursor,1000);
                 const int depth=uiPageDepth();
-                // 世界场景(栈深1)且栈顶是大世界 HUD 才视为视角模式(-1)；
-                // 加载/登录页栈深也为1但栈顶是别的类名，必须给非-1 以免鼠标被独占。
-                // 栈不可读(depth<0)时退回游戏原值。
-                if(runtimeIsOS){
-                    cursor=(inWorld())?-1:(depth>1?55:55);
-                }else{
-                    cursor=(depth==1)?-1:(depth>1?55:rawCursor);
-                }
+                // 统一用游戏原生光标字段（国际服 +0x310 / 国服 +0x340）判定视角模式；
+                // 加载/登录页栈深也为 1，但原生字段为非 -1，必须按字段而非栈深判定。
+                // UI 子页面强制释放（部分页面游戏原生字段仍为 -1）。
+                cursor=(depth>1)?55:rawCursor;
                 inputMode=read<int>(input+inoff::active.inputMode,-1);
             }
             updateUidVisibility(b);
