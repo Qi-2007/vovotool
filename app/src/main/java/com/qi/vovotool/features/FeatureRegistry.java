@@ -32,6 +32,7 @@ final class FeatureRegistry {
         register(new AvatarFadeFeature());
         register(new DamageTextFeature());
         register(new UnderwaterMaskFeature());
+        register(new CameraCollisionFeature());
         register(new AutoPickupFeature());
         register(new FovFeature());
         register(new EventCameraFeature());

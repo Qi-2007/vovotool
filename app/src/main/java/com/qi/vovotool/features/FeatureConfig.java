@@ -14,7 +14,7 @@ final class FeatureConfig {
             "skip_team_loading", "disable_character_fade",
             DeveloperMode.LEVEL_KEY, "pickup_mask", "pickup_list", "pickup_names",
             "skip_teleport_animation", "fov_enabled", "fov_value", "fov_preserve_aim", "disable_burst_anim",
-            "disable_fog", DamageTextFeature.KEY, UnderwaterMaskFeature.KEY};
+            "disable_fog", DamageTextFeature.KEY, UnderwaterMaskFeature.KEY, CameraCollisionFeature.KEY};
     final SharedPreferences prefs;
     final String game;
     private final Map<String, Object> values = new LinkedHashMap<>();

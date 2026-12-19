@@ -24,7 +24,7 @@ public final class FeatureRegistryTest {
             + "render_capture look_refresh skip_team_loading disable_character_fade "
             + "developer_level pickup_mask pickup_list pickup_names skip_teleport_animation "
             + "fov_enabled fov_value fov_preserve_aim disable_burst_anim disable_fog hide_damage_text "
-            + "disable_underwater_mask";
+            + "disable_underwater_mask disable_camera_collision";
 
     private static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
@@ -65,6 +65,7 @@ public final class FeatureRegistryTest {
             check(Feature.flag(c,"enabled") && Feature.flag(c,"capture"), "input defaults");
             check(!Feature.flag(c, "hide_damage_text"), "damage text visible by default");
             check(!Feature.flag(c, "disable_underwater_mask"), "underwater mask visible by default");
+            check(!Feature.flag(c, "disable_camera_collision"), "camera collision enabled by default");
             check(!Feature.flag(c,"portable_daily") && !Feature.flag(c,"hide_uid"), "level gates");
             check(c.getFloat(c.getColumnIndexOrThrow("fov_value")) == 90f
                     && c.getInt(c.getColumnIndexOrThrow("veg_percent")) == 100
@@ -78,6 +79,7 @@ public final class FeatureRegistryTest {
         Prefs local = new Prefs();
         local.values.put("hide_damage_text", true);
         local.values.put("disable_underwater_mask", true);
+        local.values.put("disable_camera_collision", true);
         Bundle runtime = new Bundle();
         runtime.putInt("proxy_port", 12345);
         runtime.putString("proxy_token", "test-endpoint");
@@ -97,7 +99,8 @@ public final class FeatureRegistryTest {
                 JSONObject stored = new JSONObject(raw).getJSONObject("values");
                 for (String key : runtime.keySet()) check(!stored.has(key), "persisted runtime field " + key);
                 GameConfig config = GameConfig.decode(raw);
-                check(config.flag("hide_damage_text") && config.flag("disable_underwater_mask"),
+                check(config.flag("hide_damage_text") && config.flag("disable_underwater_mask")
+                        && config.flag("disable_camera_collision"),
                         "graphics toggles independent of backend and level " + label);
                 check(config.flag("portable_daily") == (level >= 1) && config.flag("qr_login") == (level >= 1),
                         "effective shortcut and login flags " + label);
@@ -202,7 +205,24 @@ public final class FeatureRegistryTest {
         check(!global.flag("disable_underwater_mask") && initial.flag("disable_underwater_mask"),
                 "underwater mask independent of damage text and region");
 
+        Prefs camera = new Prefs();
+        camera.values.put("disable_camera_collision", true);
+        cn.publish(GameConfig.KEY, registry.config(camera.prefs, Settings.GAME).encode());
+        GameConfig collision = RemoteSettings.get(Settings.GAME);
+        check(changes[0] == 1 && collision.flag("disable_camera_collision")
+                && !global.flag("disable_camera_collision") && !collision.flag("disable_underwater_mask")
+                && !collision.flag("hide_damage_text") && !collision.needsBackend(),
+                "live camera collision switch isolated from OS and underwater mask");
+        camera.values.put("disable_camera_collision", false);
+        cn.publish(GameConfig.KEY, registry.config(camera.prefs, Settings.GAME).encode());
+        check(changes[0] == 2 && !RemoteSettings.get(Settings.GAME).flag("disable_camera_collision"),
+                "live camera collision switch off");
+
         JSONObject legacy = new JSONObject(reporting);
+        legacy.getJSONObject("values").remove("disable_camera_collision");
+        GameConfig old = GameConfig.decode(legacy.toString());
+        check(!old.flag("disable_camera_collision") && old.flag("disable_underwater_mask"),
+                "0.1.45 snapshot keeps underwater mask preference and normal camera collision");
         legacy.getJSONObject("values").remove("disable_underwater_mask");
         legacy.getJSONObject("values").put("hide_damage_text", 1);
         cn.publish(GameConfig.KEY, legacy.toString());
@@ -223,9 +243,11 @@ public final class FeatureRegistryTest {
         badDamage.getJSONObject("values").put("hide_damage_text", "true");
         JSONObject badMask = new JSONObject(reporting);
         badMask.getJSONObject("values").put("disable_underwater_mask", "true");
+        JSONObject badCamera = new JSONObject(reporting);
+        badCamera.getJSONObject("values").put("disable_camera_collision", "true");
         String badFlag = new JSONObject(reporting).put(Settings.TOUCHPAD_COMPAT, "true").toString();
         for (String bad : new String[]{"\uFFFD{", partial.toString(), wrongType.toString(),
-                badDamage.toString(), badMask.toString(), badFlag}) {
+                badDamage.toString(), badMask.toString(), badCamera.toString(), badFlag}) {
             int before = changes[0];
             cn.publish(GameConfig.KEY, bad);
             check(changes[0] == before + 1 && RemoteSettings.get(Settings.GAME) == null, "invalid snapshot discarded");
@@ -280,11 +302,13 @@ public final class FeatureRegistryTest {
         report.putIntArray("fovState", new int[8]);
         report.putIntArray("damageTextState", new int[]{1, 1});
         report.putIntArray("underwaterMaskState", new int[]{1, 0});
+        report.putIntArray("cameraCollisionState", new int[]{1, 1});
         report.putIntArray("systemFpsState", new int[4]);
         registry.accept(report);
         report.putIntArray("fovState", new int[3]);
         report.putIntArray("damageTextState", new int[]{0});
         report.putIntArray("underwaterMaskState", new int[]{0, 1, 1});
+        report.putIntArray("cameraCollisionState", new int[]{0});
         registry.accept(report);
         Bundle diag = new Bundle();
         registry.diagnostics(diag);
@@ -292,11 +316,14 @@ public final class FeatureRegistryTest {
         check(diag.getIntArray("fovState").length == 8, "reject malformed state");
         check(diag.getIntArray("damageTextState")[1] == 1, "retain valid damage text state");
         check(diag.getIntArray("underwaterMaskState")[1] == 0, "retain valid underwater mask state");
+        check(diag.getIntArray("cameraCollisionState")[1] == 1, "retain valid camera collision state");
         check(!diag.containsKey("systemFpsState"), "system-only field");
         registry.clear();
         check(FovFeature.FOV_STATE.get().length == 0, "clear on region change");
         check(DamageTextFeature.DAMAGE_TEXT_STATE.get().length == 0, "clear damage text state on region change");
         check(UnderwaterMaskFeature.UNDERWATER_MASK_STATE.get().length == 0, "clear mask state on region change");
+        check(CameraCollisionFeature.CAMERA_COLLISION_STATE.get().length == 0,
+                "clear camera collision state on region change");
         registry.register(new Feature() {
             @Override void write(FeatureConfig row) { row.put("test_key", 7); }
         });

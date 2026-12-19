@@ -122,7 +122,10 @@
     "fogRenderFlag": "0xd80",
     "fogMode": "0xd84",
     "handbookPage": "0x340",
-    "handbookReturnSlot": "0x5a0"
+    "handbookReturnSlot": "0x5a0",
+    "collisionCameraMode": "0x240",
+    "collisionSkip": "0x291",
+    "collisionEventTarget": "0x293"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -689,6 +692,28 @@
       "name": "underwaterSwimFlagRead",
       "rva": 141467312,
       "bytes": "c9af06d0614e41b97432059129815c39"
+    }
+  ],
+  "cameraCollision": [
+    {
+      "name": "cameraCollisionTick",
+      "rva": 143339052,
+      "bytes": "ff0306d1ef3b106ded33116deb2b126d"
+    },
+    {
+      "name": "cameraCollisionGuard",
+      "rva": 143339124,
+      "bytes": "a8464a3908360037c82e4639c8350037"
+    },
+    {
+      "name": "cameraCollisionLookAt",
+      "rva": 143339148,
+      "bytes": "885e40f98082ca3cc82a01f9c092803d"
+    },
+    {
+      "name": "cameraCollisionEvent",
+      "rva": 143339188,
+      "bytes": "a84e4a391f050071c1080054a8fa40f9"
     }
   ]
 }

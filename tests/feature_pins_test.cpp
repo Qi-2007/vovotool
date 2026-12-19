@@ -34,12 +34,19 @@ void exercise(const profile::Profile& config){
     seed(config.fovPins);seed(config.eventCameraPins);seed(config.fogPins);
     seed(config.damageTextPins);
     seed(config.underwaterMaskPins);
+    seed(config.cameraCollisionPins);
     simulate(0);
     assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1&&damageText::status==1);
-    assert(underwaterMask::status==1);
+    assert(underwaterMask::status==1&&cameraCollision::status==1);
+    for(const auto& pin:config.cameraCollisionPins){
+        simulate(pin.rva);
+        assert(cameraCollision::status==-1&&tickInstalled&&underwaterMask::status==1&&fovStatus==1);
+    }
+    simulate(0,config.cameraCollisionTick);
+    assert(cameraCollision::status==-2&&tickInstalled&&underwaterMask::status==1&&fovStatus==1);
     for(const auto& pin:config.underwaterMaskPins){
         simulate(pin.rva);
-        assert(underwaterMask::status==-1&&tickInstalled&&damageText::status==1);
+        assert(underwaterMask::status==-1&&tickInstalled&&damageText::status==1&&cameraCollision::status==1);
     }
     write<uint8_t>(image+config.underwaterMaskFlag,2);
     simulate(0);
