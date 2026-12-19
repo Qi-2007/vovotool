@@ -15,6 +15,8 @@
 可用环境变量 VOVOTOOL_TC 覆盖。
 """
 from pathlib import Path
+from edition import Edition
+import argparse
 import hashlib
 import json
 import os
@@ -26,13 +28,16 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 TC = Path(os.environ.get("VOVOTOOL_TC", Path.home() / "work/toolchain-linux"))
-BUILD = ROOT / "build"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--edition", choices=("public", "internal"), default="public")
+parser.add_argument("--skip-native", action="store_true")
+options = parser.parse_args()
+edition = Edition(ROOT, options.edition)
+BUILD = edition.build
 OUT = ROOT / "dist"
-if "--no-hooks" in sys.argv or "--define" in sys.argv:
-    sys.exit("This build does not support --no-hooks or --define")
-SKIP_NATIVE = "--skip-native" in sys.argv
+SKIP_NATIVE = options.skip_native
 
-BUILD.mkdir(exist_ok=True)
+BUILD.mkdir(parents=True, exist_ok=True)
 OUT.mkdir(exist_ok=True)
 
 manifest = ET.parse(ROOT / "app/src/main/AndroidManifest.xml").getroot()
@@ -83,7 +88,7 @@ else:
     common = [LLVM / "clang++", "--target=aarch64-linux-android26", "-std=c++17", "-O2",
               "-Wall", "-Wextra", "-fvisibility=hidden", "-static-libstdc++",
               "-Wl,-z,max-page-size=16384"]
-    run(common + ["-fPIC", "-shared", ROOT / "app/src/main/cpp/module.cpp", "-llog", "-ldl",
+    run(common + edition.native_flags() + ["-fPIC", "-shared", ROOT / "app/src/main/cpp/module.cpp", "-llog", "-ldl",
                   "-o", native / "libgipc.so"])
     run(common + ["-fPIE", "-pie", ROOT / "app/src/main/cpp/touchpad_proxy.cpp",
                   "-o", native / "libtouchpad_proxy.so"])
@@ -98,7 +103,7 @@ run([TOOLS / "aapt2", "link", "-o", unsigned, "-I", ANDROID,
 
 classes = BUILD / "classes"
 clean_output_directory(classes)
-source = sorted((ROOT / "app/src/main/java").rglob("*.java"))
+source = edition.java_sources()
 args_file = BUILD / "javac-args.txt"
 args_file.write_text("\n".join('"' + str(p) + '"' for p in source), encoding="utf8")
 run([JAVAC, "-encoding", "UTF-8", "-source", "8", "-target", "8", "-Xlint:-options",
@@ -125,7 +130,7 @@ with zipfile.ZipFile(unsigned, "a") as z:
     for path in (ROOT / "app/src/main/assets").rglob("*"):
         if path.is_file():
             z.write(path, "assets/" + path.relative_to(ROOT / "app/src/main/assets").as_posix())
-    for path in native.glob("*.so"):
+    for path in ([] if SKIP_NATIVE else [native / "libgipc.so", native / "libtouchpad_proxy.so"]):
         z.write(path, "lib/arm64-v8a/" + path.name, compress_type=zipfile.ZIP_STORED)
 
 aligned = BUILD / "aligned.apk"
@@ -138,7 +143,7 @@ if not key.exists():
          "-alias", "androiddebugkey", "-keyalg", "RSA", "-keysize", "2048", "-validity", "3650",
          "-dname", "CN=vovotool Development"])
 
-apk = OUT / f"vovotool-{VERSION}-arm64-linuxbuild.apk"
+apk = OUT / f"vovotool-{VERSION}{edition.suffix}-arm64-linuxbuild.apk"
 run([JAVA, "-jar", TOOLS / "lib/apksigner.jar", "sign", "--ks", key, "--ks-pass", "pass:android",
      "--key-pass", "pass:android", "--out", apk, aligned])
 run([JAVA, "-jar", TOOLS / "lib/apksigner.jar", "verify", "--verbose", apk])

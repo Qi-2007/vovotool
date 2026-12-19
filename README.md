@@ -113,7 +113,7 @@ python tools/setup_toolchain.py
 python tools/build.py
 ```
 
-构建产物位于 `dist/`。工具链、模块结构与历史适配记录见 [开发文档](docs/development-notes.md)。
+构建产物位于 `dist/`。新增功能和选择构建版本请参阅[功能模块指南](docs/feature-modules.md)。工具链与历史适配记录见[开发文档](docs/development-notes.md)。
 
 反馈问题时，请附上设备型号、Android 版本、原神版本、模块版本、复现步骤，以及相关截图或 LSPosed 日志。
 
