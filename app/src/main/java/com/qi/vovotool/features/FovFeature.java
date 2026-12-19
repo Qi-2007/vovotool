@@ -1,5 +1,8 @@
 package com.qi.vovotool;
 
+import static com.qi.vovotool.GraphicsSettings.label;
+import static com.qi.vovotool.GraphicsSettings.toggle;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
@@ -27,11 +30,11 @@ final class FovFeature extends Feature {
         Context c = ui.activity;
         SharedPreferences p = ui.prefs;
         LinearLayout parent = ui.card(ui.other);
-        text(c, parent, "视场角修改（广角）", 22);
+        label(c, parent, "视场角修改（广角）", 22);
         Switch fovEnabled = toggle(c, parent, "启用视场角修改", p.getBoolean(FOV_ENABLED, false));
         fovEnabled.setOnCheckedChangeListener(
                 (v, checked) -> p.edit().putBoolean(FOV_ENABLED, checked).apply());
-        text(c, parent, "目标视场角（15～170 度，默认 90）", 16);
+        label(c, parent, "目标视场角（15～170 度，默认 90）", 16);
         EditText fovValue = new EditText(c);
         fovValue.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         fovValue.setTextColor(Color.WHITE);
@@ -41,7 +44,7 @@ final class FovFeature extends Feature {
                 c, parent, "保留瞄准/近景镜头（原视场角 ≤30° 不修改）", p.getBoolean(FOV_PRESERVE_AIM, true));
         preserveAim.setOnCheckedChangeListener(
                 (v, checked) -> p.edit().putBoolean(FOV_PRESERVE_AIM, checked).apply());
-        text(c, parent, "同时作用于游戏主镜头与脚本镜头，保存后约 1 秒生效。", 14);
+        label(c, parent, "同时作用于游戏主镜头与脚本镜头，保存后约 1 秒生效。", 14);
         Button save = new Button(c);
         save.setText("保存目标视场角");
         parent.addView(save);
@@ -62,7 +65,7 @@ final class FovFeature extends Feature {
                 Toast.makeText(c, "请输入有效的视场角度数", Toast.LENGTH_SHORT).show();
             }
         });
-        fovState = text(c, parent, "视场角修改等待游戏连接", 14);
+        fovState = label(c, parent, "视场角修改等待游戏连接", 14);
     }
 
     @Override
@@ -107,23 +110,5 @@ final class FovFeature extends Feature {
         if (s[0] != 1)
             return "视场角修改等待游戏加载";
         return "视场角修改已启用 · 目标 " + statusTarget(s[2]) + "°" + (s[3] != 0 ? " · 保留瞄准镜头" : "");
-    }
-    private static TextView text(Context c, LinearLayout parent, String value, int size) {
-        TextView t = new TextView(c);
-        t.setText(value);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(size);
-        int inset = Math.round(8 * c.getResources().getDisplayMetrics().density);
-        t.setPadding(0, inset, 0, inset);
-        parent.addView(t);
-        return t;
-    }
-    private static Switch toggle(Context c, LinearLayout parent, String title, boolean checked) {
-        Switch s = new Switch(c);
-        s.setText(title);
-        s.setTextColor(Color.WHITE);
-        s.setChecked(checked);
-        parent.addView(s);
-        return s;
     }
 }

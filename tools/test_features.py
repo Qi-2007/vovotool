@@ -6,6 +6,8 @@ import subprocess
 import uuid
 import zipfile
 
+from build import toolchain
+
 
 def run(*args):
     subprocess.run(args, check=True)
@@ -16,10 +18,7 @@ def main():
     parser.add_argument("-s", "--serial")
     options = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    tc = root.parent / "toolchain"
-    jdk = next(tc.glob("jdk-21/*/bin/javac.exe")).parent
-    sdk = tc / "platform-35/android-35/android.jar"
-    tools = tc / "build-tools-35/android-15"
+    jdk, tools, sdk, api, _ = toolchain(linux=False, system_sdk=False)
     out = root / "build/tests/registry"
     out.mkdir(parents=True, exist_ok=True)
     app = root / "build/classes.jar"
@@ -34,7 +33,7 @@ def main():
             jar.write(cls, cls.relative_to(out).as_posix())
     dex = out / "registry.jar"
     run(jdk / "java.exe", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8",
-        "--min-api", "26", "--lib", sdk, "--classpath", root / "app/libs/api-82.jar",
+        "--min-api", "26", "--lib", sdk, "--classpath", api,
         "--output", dex, app, test_jar)
     adb = ["adb"] + (["-s", options.serial] if options.serial else [])
     remote = "/data/local/tmp/vovotool-registry-" + uuid.uuid4().hex + ".jar"

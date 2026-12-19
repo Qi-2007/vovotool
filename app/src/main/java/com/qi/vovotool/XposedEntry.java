@@ -29,7 +29,9 @@ public final class XposedEntry implements IXposedHookLoadPackage {
                 Context context=(Context)param.args[0];
                 try {
                     PackageInfo info=context.getPackageManager().getPackageInfo(load.packageName,0);
-                    NativeBridge.load(context);GameConfiguration.load(context);installJavaHooks(context.getClassLoader());
+                    NativeBridge.load(context);
+                    FeatureRegistry.loadInitial(context);
+                    installJavaHooks(context.getClassLoader());
                     if(Settings.GAME.equals(load.packageName))QrLoginBridge.install(context.getClassLoader());
                     installed=true;
                     XposedBridge.log("vovotool: module loaded for "+info.versionName);

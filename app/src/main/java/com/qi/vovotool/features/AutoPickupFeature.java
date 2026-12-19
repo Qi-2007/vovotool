@@ -32,12 +32,13 @@ final class AutoPickupFeature extends Feature {
         prefs = ui.prefs;
         activity = ui.activity;
         this.ui = ui.style;
-        addPickupCard(ui.card(ui.other));
-    }
-
-    @Override
-    void refresh(boolean fresh) {
-        refreshPickup(fresh);
+        LinearLayout layout = ui.card(ui.other);
+        ui.toggle(layout, "自动拾取", "auto_pickup", false);
+        pickupCategories = ui.button(layout, "", v -> choosePickupCategories());
+        pickupList = ui.button(layout, "", v -> choosePickupList());
+        ui.text(layout, "仅拾取主界面列表中能识别的物品。游戏文字需设为简体中文。", 14);
+        pickupState = ui.text(layout, "", 14);
+        updatePickupButtons();
     }
 
     @Override
@@ -56,19 +57,6 @@ final class AutoPickupFeature extends Feature {
         applyPickup(c);
     }
 
-    private void addPickupCard(LinearLayout layout) {
-        Switch toggle = new Switch(activity);
-        toggle.setText("自动拾取");
-        toggle.setChecked(prefs.getBoolean("auto_pickup", false));
-        toggle.setOnCheckedChangeListener(
-                (v, checked) -> prefs.edit().putBoolean("auto_pickup", checked).apply());
-        layout.addView(toggle);
-        pickupCategories = activity.button(layout, "", v -> choosePickupCategories());
-        pickupList = activity.button(layout, "", v -> choosePickupList());
-        activity.text(layout, "仅拾取主界面列表中能识别的物品。游戏文字需设为简体中文。", 14);
-        pickupState = activity.text(layout, "", 14);
-        updatePickupButtons();
-    }
     private void updatePickupButtons() {
         int mask = prefs.getInt("pickup_mask", PickupRules.ALL);
         pickupCategories.setText("拾取分类 · " + Integer.bitCount(mask & PickupRules.ALL) + " / "
@@ -178,7 +166,9 @@ final class AutoPickupFeature extends Feature {
         showPickupDialog("拾取名单", body, "保存并使用", editor::save);
         editor.tabs.select(editor.index, false);
     }
-    private void refreshPickup(boolean fresh) {
+
+    @Override
+    void refresh(boolean fresh) {
         int[] info = PICKUP_STATE.get();
         int[] input = PcInputFeature.STATE.get();
         if (!Settings.effective(prefs, "auto_pickup", false))

@@ -80,6 +80,19 @@ final class FeatureRegistry {
         return row.cursor();
     }
 
+    /** Use the same feature callbacks as the controller, even before an Activity exists. */
+    static void loadInitial(Context context) {
+        try (Cursor cursor = context.getContentResolver().query(Settings.URI, null, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst())
+                new FeatureRegistry().apply(context, cursor);
+            else
+                Settings.requestConfigurationWakeup(context);
+        } catch (Exception error) {
+            Settings.requestConfigurationWakeup(context);
+            android.util.Log.w("vovotool", "Startup configuration unavailable; will retry on game resume", error);
+        }
+    }
+
     void apply(Context context, Cursor cursor) {
         for (Feature feature : features) feature.apply(context, cursor);
     }

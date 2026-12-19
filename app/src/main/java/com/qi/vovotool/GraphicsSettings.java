@@ -30,14 +30,6 @@ final class GraphicsSettings {
                 c.getInt(c.getColumnIndexOrThrow("veg_percent")),
                 c.getInt(c.getColumnIndexOrThrow("render_path")));
     }
-    static void load(Context context) {
-        try (Cursor c = context.getContentResolver().query(Settings.URI, null, null, null, null)) {
-            if (c != null && c.moveToFirst())
-                configure(context, c);
-        } catch (Exception error) {
-            android.util.Log.w("vovotool", "Graphics startup configuration unavailable", error);
-        }
-    }
     static boolean validFps(int v) {
         for (int f : FPS)
             if (v == f)

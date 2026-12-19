@@ -1,10 +1,17 @@
 /build/
+/tests/**/build/
 /dist/
 /signing/
 /app/libs/*.jar
 __pycache__/
 *.pyc
 local.properties
+
+# 本地预览和工具临时文件，保留 outputs 下的脚本和研究资料
+/outputs/ui-preview/
+/outputs/**/node_modules/
+/outputs/**/~$*.xlsx
+/outputs/**/*.inspect.ndjson
 
 # 国际服地址定位的扫描草稿（本地保留，不入库）
 /os_callmap.json

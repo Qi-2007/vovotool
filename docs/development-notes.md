@@ -1,8 +1,54 @@
-本文保存原 README 中的版本适配、实现与验证记录。项目介绍和使用方法见 [README](../README.md)。
-
 # 开发记录与构建说明
 
-当前版本为 **0.1.40**，支持国服和国际服 ARM64 7.3。两服的配置来源和实测范围见[双服适配记录](dual-region-7.3.md)。
+当前版本为 **0.1.40**，支持国服和国际服 ARM64 7.3。安装与使用见 [README](../README.md)。代码结构和模块注册见[功能模块指南](feature-modules.md)。
+
+## 按任务查找资料
+
+| 任务 | 相关记录 |
+| --- | --- |
+| 适配游戏版本 | [双服配置](dual-region-7.3.md) · [国服 7.3](7.3-adaptation.md) · [国际服 7.2 历史记录](international-port-fix.md) |
+| 排查启动与登录 | [冷启动配置](cold-start-configuration.md) · [扫码登录](qr-login.md) · [应用更名验证](rebrand-verification.md) |
+| 处理输入 | [指针捕获](left-alt-pointer-capture.md) · [触屏焦点](touch-focus-guard.md) · [触屏视角](touch-look-and-activation.md) · [镜头速度](look-sensitivity.md) · [地图与菜单](map-mouse-input.md) · [Esc 路由](native-escape-routing.md) |
+| 调整图形 | [图形设置](graphics-reshook.md) · [渲染尺寸](render-resolution-probe.md) · [原生分辨率](native-resolution-research.md) · [系统帧率](system-fps-unlock.md) |
+| 调整界面与角色 | [UID](paimon-uid.md) · [角色虚化](avatar-fade.md) · [角色切换](avatar-switch-cooldown-research.md) · [队伍读条](team-loading.md) |
+| 便携与实验功能 | [合成台](portable-crafting.md) · [日委](daily-commission-native.md) · [探索派遣](portable-expedition.md) · [区域操作](region-unlock.md) |
+
+## 构建与验证
+
+在项目根目录使用 Python 3.11 或更高版本。Windows 的便携工具链和下载缓存默认放在项目同级的 `toolchain/` 和 `downloads/`。本地编译步骤见 [README](../README.md#本地编译)，分版本构建和设备测试命令见[功能模块指南](feature-modules.md)。
+
+- `tools/build.py` 负责两个平台的编译、打包、对齐和签名校验。Windows CI 通过 `--system-sdk` 读取 `JAVA_HOME` 和 `ANDROID_HOME`。
+- Linux 兼容入口 `python3 tools/build_linux.py` 保留原有参数。默认工具链目录为 `~/work/toolchain-linux`，可通过 `VOVOTOOL_TC` 指定。该目录包含 `android-15/`、`android-35/android.jar`、`api-82.jar` 和 `android-ndk-r27c/`。使用 `--skip-native` 只验证资源和 Java，生成的包不含原生库。
+- `tools/generate_profile.py` 根据 `profiles/` 生成 `profile.hpp`，编译前会检查二者是否一致。游戏库不随源码或 APK 分发。更新配置和验证原始库的命令见[双服适配记录](dual-region-7.3.md)。
+- `tools/generate_icons.ps1` 从 `logo.png` 生成各密度的启动图标。其他独立的适配、比对和诊断工具不在 APK 构建流程中。
+
+`setup_toolchain.py` 使用 Android 官方仓库的 build-tools 35.0.0、平台 35、NDK r27c，并验证官方元数据中的 SHA-1。JDK 为便携 Corretto 21。Xposed API 82 JAR 为仅编译依赖，来自 Maven 镜像，校验 SHA-256，未打包进模块 APK。
+
+构建使用 NDK clang++、javac、D8、aapt2、zipalign 和 apksigner。原生段及 APK 按 16KB 页对齐；输出 APK 经 v2/v3 签名校验。构建优先使用 `signing/debug.keystore`，文件不存在时生成开发密钥。签名目录不纳入版本控制。
+
+## 运行入口
+
+- `XposedEntry.java` 负责应用加载，游戏主进程通过 `FeatureRegistry.loadInitial` 读取首次配置。系统帧率策略使用单独的 PowerKeeper 入口。
+- `CaptureController.java` 管理配置轮询和事件分发，键盘、指针捕获和焦点保护分别交给对应的功能类。
+- `ConfigProvider.java`：配置与游戏状态回报，针对原神 UID 授权。
+- `module.cpp`：通过 LSPosed Native Hook API 挂接 UI tick、Rewired 键盘/鼠标更新及单个 Esc 分支判断；在游戏线程启用控制器并选择键鼠规则集。
+- `uid_visibility.hpp`：发现并验证右下角 UID Text 组件，保存原文字，处理隐藏与恢复。
+- `touchpad_proxy.cpp`：独立 root 程序，查找指定 Lenovo 触控板，转换单指位移、轻点及物理按钮为临时相对鼠标输入。它不独占原触控板；菜单中不转发。
+- `RootProxyService.java`：前台服务启动/管理 root 辅助程序；通过本地回环 UDP 和随机 128 位令牌接收游戏心跳。无公网服务。
+
+没有采用早期 Frida 实验中导致冻结的完整 UI setter 路径。代码指纹不匹配时不安装 hook；游戏更新后需要重新分析与适配。游戏内原生灵敏度设置页面仍未开放，使用模块页面调节。
+
+触控板兼容程序目前仅针对实测 Lenovo 型号，未专门实现捕获中的多指滚轮手势。辅助程序无有效心跳 1 秒停止转发，5 秒退出；未连接游戏时启动等待最多 60 秒，服务可在游戏重新查询时再次启动。
+
+root 调试状态（不会返回 UDP 令牌）：
+
+```powershell
+adb shell content call --uri content://com.qi.vovotool.config/state --method diagnostics
+```
+
+不要在已启用 LSPosed 的原神进程上同时使用早期 Frida Java 诊断脚本；本次检测发现其与当前 ART/LSPosed 组合存在冲突，后续验证仅使用模块诊断接口。
+
+## 历史版本记录
 
 0.1.34 国服适配记录：native ARM64 偏移、类名与字段重新定位到国服 `7.3.0_49735282_49816948`，共 92 组 16 字节指纹；移除 `XposedEntry` 对 `versionName` 的精确限制，此后新版本仍会加载模块，由各功能自己的指纹校验决定是否启用。完整核心（PC 界面/原生键鼠、自动捕获、切人冷却、区域解锁）与全部画面、视角、地图/菜单鼠标、合成/探索/每日、扫码登录功能已在新版本实机验证，详见 [7.3 适配记录](7.3-adaptation.md)。
 
@@ -24,13 +70,15 @@
 
 0.1.26 修正完整 PC 模式下普通触屏视角的纵向速度，并在大世界内主动启用时使用原生流程同步重建 UI 和输入模式。用户已确认普通触屏、瞄准、鼠标/触控板及晚启用后的界面正常。详见 [触屏与启用时序记录](touch-look-and-activation.md)。
 
-应用名称：**沃沃头**；项目名：`vovotool`；包名：`com.qi.vovotool`。源码仓库目录为 `D:\code\gi\vovotool`。
+应用名称：**沃沃头**；项目名：`vovotool`；包名：`com.qi.vovotool`。
 
 0.1.6 的键鼠、UID 隐藏与焦点保护已在 Lenovo TB710FU / Android 15 / LSPosed 2.2.1（7941）实机验证，并获用户确认正常。0.1.11 在同一设备的新包 `com.qi.vovotool` 上验证右下角 UID、派蒙菜单 UID 及其外框的隐藏与恢复。
 
-## 使用
+## 旧版使用与验证记录
 
-1. 安装 `dist/vovotool-0.1.34-arm64.apk`。
+以下内容对应 0.1.34 及更早版本，当前安装步骤见 [README](../README.md#安装与启用)。
+
+1. 安装对应版本的 APK。
 2. 在 LSPosed 启用模块并勾选「原神」。如需启用 HyperOS 帧率限制解除，按[配置说明](system-fps-unlock.md)同时勾选 PowerKeeper。
 3. 打开「沃沃头」模块应用一次，然后启动/重新启动原神。安装或更新模块后，已运行的游戏需要重新启动才能加载新版本。
 4. 外接鼠标不需要额外 root 辅助程序。使用本机 Lenovo 键盘套触控板时，点击「启动触控板兼容」，向该模块应用授予 root 权限，再进入游戏。
@@ -157,44 +205,6 @@ Module configuration unavailable: IllegalArgumentException
 0.1.1 允许授予配置 URI 读取权限，并在模块页面及 Provider 初始化时向原神授予该 URI 的读取权限，使模块对原神可见。Provider 仍按调用 UID 对应包名检查，只接受模块自身和原神访问配置，不开放给其他普通应用。
 
 实机更新后，诊断状态为 `stage=2`、输入模式为 2，游戏 tick、鼠标处理帧和相对位移事件计数持续增长。Android 确认原神窗口已捕获指针；root 触控板辅助程序已就绪。用户确认 PC UI、键盘、鼠标/触控板正常。
-
-## 结构
-
-- `XposedEntry.java`：仅在受支持的原神主进程安装 Java 捕获事件和活动生命周期 hook。
-- `CaptureController.java`：接收捕获相对事件，根据游戏光标状态和窗口焦点请求/释放 Android 指针捕获，处理触屏激活窗口的首个手势。
-- `ConfigProvider.java`：配置与游戏状态回报，针对原神 UID 授权。
-- `module.cpp`：通过 LSPosed Native Hook API 挂接 UI tick、Rewired 键盘/鼠标更新及单个 Esc 分支判断；在游戏线程启用控制器并选择键鼠规则集。
-- `uid_visibility.hpp`：发现并验证右下角 UID Text 组件，保存原文字，处理隐藏与恢复。
-- `touchpad_proxy.cpp`：独立 root 程序，查找指定 Lenovo 触控板，转换单指位移、轻点及物理按钮为临时相对鼠标输入。它不独占原触控板；菜单中不转发。
-- `RootProxyService.java`：前台服务启动/管理 root 辅助程序；通过本地回环 UDP 和随机 128 位令牌接收游戏心跳。无公网服务。
-- 双服配置存放在 `profiles/`，由 `tools/generate_profile.py` 生成 `profile.hpp`。两服分别维护偏移、指纹、类名和构建信息。
-
-没有采用早期 Frida 实验中导致冻结的完整 UI setter 路径。代码指纹不匹配时不安装 hook；游戏更新后需要重新分析与适配。游戏内原生灵敏度设置页面仍未开放，使用模块页面调节。
-
-触控板兼容程序目前仅针对实测 Lenovo 型号，未专门实现捕获中的多指滚轮手势。辅助程序无有效心跳 1 秒停止转发，5 秒退出；未连接游戏时启动等待最多 60 秒，服务可在游戏重新查询时再次启动。
-
-## 构建
-
-工具链全部位于 `D:\code\gi\toolchain`，缓存位于 `D:\code\gi\downloads`，不需要全局安装 Gradle。使用 Python 3.11 或更高版本：
-
-```powershell
-py D:\code\gi\vovotool\tools\setup_toolchain.py
-py D:\code\gi\vovotool\tools\build.py
-```
-
-`setup_toolchain.py` 使用 Android 官方仓库的 build-tools 35.0.0、平台 35、NDK r27c，并验证官方元数据中的 SHA-1。JDK 为便携 Corretto 21。Xposed API 82 JAR 为仅编译依赖，来自 Maven 镜像，校验 SHA-256，未打包进模块 APK。
-
-构建时自动检查生成的头文件是否与两份 JSON 一致。游戏库不随源码或 APK 分发。更新配置和验证原始库的命令见[双服适配记录](dual-region-7.3.md)。
-
-构建使用 NDK clang++、javac、D8、aapt2、zipalign 和 apksigner。原生段及 APK 按 16KB 页对齐；输出 APK 经 v2/v3 签名校验。当前为本地开发签名，私钥在 `signing/`，该目录不纳入版本控制。
-
-root 调试状态（不会返回 UDP 令牌）：
-
-```powershell
-adb shell content call --uri content://com.qi.vovotool.config/state --method diagnostics
-```
-
-不要在已启用 LSPosed 的原神进程上同时使用早期 Frida Java 诊断脚本；本次检测发现其与当前 ART/LSPosed 组合存在冲突，后续验证仅使用模块诊断接口。
 
 ## 参考
 
