@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.ShapeDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -19,7 +20,7 @@ final class FloatingNavigation extends ViewGroup {
     interface OnSelect { void select(int index); }
     private final MaterialUi ui;
     private final LinearLayout[] items=new LinearLayout[3];
-    private final ImageView[] icons=new ImageView[3];
+    private final ShapeDrawable[] icons=new ShapeDrawable[3];
     private final TextView[] labels=new TextView[3];
     private final float[] expansion={1,0,0};
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -37,7 +38,11 @@ final class FloatingNavigation extends ViewGroup {
             LinearLayout item=new LinearLayout(context);item.setGravity(Gravity.CENTER);item.setOrientation(LinearLayout.HORIZONTAL);
             item.setContentDescription(names[i]);item.setFocusable(true);item.setBackground(ui.feedback(android.graphics.Color.TRANSPARENT,32));ui.pressFeedback(item);
             item.setOnClickListener(v->action.select(index));items[i]=item;addView(item);
-            ImageView icon=new ImageView(context);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);icons[i]=icon;item.addView(icon,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));
+            ImageView icon=new ImageView(context);
+            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            icons[i]=ui.icon(i);
+            icon.setImageDrawable(icons[i]);
+            item.addView(icon,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));
             TextView label=new TextView(context);label.setText(names[i]);label.setSingleLine(true);label.setGravity(Gravity.CENTER);label.setTextSize(15);label.setTypeface(null,android.graphics.Typeface.BOLD);label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);labels[i]=label;item.addView(label,new LinearLayout.LayoutParams(0,-1));
         }
         drag=new HorizontalDrag(this,new HorizontalDrag.Listener(){
@@ -71,7 +76,10 @@ final class FloatingNavigation extends ViewGroup {
     private void updateItems(){
         int on=ui.onPrimary;
         for(int i=0;i<3;i++){
-            int color=MaterialUi.blend(ui.muted,on,expansion[i]);icons[i].setImageDrawable(ui.icon(i,color));labels[i].setTextColor(on);labels[i].setAlpha(expansion[i]);
+            int color=MaterialUi.blend(ui.muted,on,expansion[i]);
+            icons[i].getPaint().setColor(color);
+            icons[i].invalidateSelf();
+            labels[i].setTextColor(on);labels[i].setAlpha(expansion[i]);
             labels[i].getLayoutParams().width=Math.round(ui.dp(48)*expansion[i]);labels[i].requestLayout();
         }
     }
@@ -81,6 +89,6 @@ final class FloatingNavigation extends ViewGroup {
     }
     @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){if(animator!=null)animator.cancel();for(int i=0;i<3;i++)expansion[i]=i==selected?1:0;pillLeft=targetLeft(selected);pillWidth=unit()*1.65f;updateItems();}
     @Override protected void onLayout(boolean changed,int l,int t,int r,int b){float x=ui.dp(8);for(LinearLayout item:items){int width=item.getMeasuredWidth();item.layout(Math.round(x),ui.dp(8),Math.round(x)+width,ui.dp(64));x+=width;}}
-    @Override protected void onDraw(Canvas c){super.onDraw(c);paint.setColor(ui.dark?ui.selected:ui.primary);capsule.set(pillLeft,ui.dp(8),pillLeft+pillWidth,ui.dp(64));c.drawRoundRect(capsule,ui.dp(28),ui.dp(28),paint);}
+    @Override protected void onDraw(Canvas c){super.onDraw(c);paint.setColor(ui.primary);capsule.set(pillLeft,ui.dp(8),pillLeft+pillWidth,ui.dp(64));c.drawRoundRect(capsule,ui.dp(28),ui.dp(28),paint);}
     @Override protected void onDetachedFromWindow(){if(animator!=null)animator.cancel();super.onDetachedFromWindow();}
 }

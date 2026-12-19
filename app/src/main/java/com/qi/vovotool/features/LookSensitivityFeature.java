@@ -24,6 +24,8 @@ final class LookSensitivityFeature extends Feature {
                 activity.number(layout, "镜头基础倍率（默认 0.02）", prefs.getFloat("mouse_scale", .02f));
         EditText touchpad =
                 activity.number(layout, "触控板独立倍率（默认 0.25）", prefs.getFloat("touchpad_gain", .25f));
+        mouse.setId(R.id.mouse_scale);
+        touchpad.setId(R.id.touchpad_gain);
         ui.button(layout, "保存速度", v -> {
             try {
                 float m = Float.parseFloat(mouse.getText().toString()),

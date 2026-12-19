@@ -2,7 +2,6 @@ package com.qi.vovotool;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.Gravity;
@@ -56,7 +55,6 @@ final class RegionTabs extends LinearLayout {
             addView(tab, new LayoutParams(0, -2, 1f));
         }
         refreshColors();
-        post(() -> select(initial));
     }
 
     void select(int index) {
@@ -66,9 +64,8 @@ final class RegionTabs extends LinearLayout {
     }
 
     private void refreshColors() {
-        int disabled = Color.parseColor(ui.dark ? "#5A5A60" : "#BDBDBD");
         for (int i = 0; i < tabs.length; i++) {
-            tabs[i].setTextColor(!available[i] ? disabled : (i == selected ? ui.primary : ui.muted));
+            tabs[i].setTextColor(!available[i] ? ui.disabled : (i == selected ? ui.primary : ui.muted));
         }
     }
 

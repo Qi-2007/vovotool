@@ -114,7 +114,9 @@ def compile_java(run, edition, jdk, tools, platform, api, runtime, exe, package)
     build = edition.build
     classes = clean_directory(build, "classes")
     args = build / "javac-args.txt"
-    args.write_text("\n".join(f'"{p.as_posix()}"' for p in edition.java_sources()), encoding="utf8")
+    resources = build / "generated" / package.replace(".", "/") / "R.java"
+    sources = [*edition.java_sources(), resources]
+    args.write_text("\n".join(f'"{p.as_posix()}"' for p in sources), encoding="utf8")
     run(jdk / f"javac{exe}", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-Xlint:-options",
         "-bootclasspath", f"{platform}{os.pathsep}{tools / 'core-lambda-stubs.jar'}",
         "-classpath", os.pathsep.join(map(str, (api, *runtime))), "-d", classes, "@" + str(args))
@@ -174,7 +176,8 @@ def main(linux=sys.platform.startswith("linux")):
     resources = build / "resources.zip"
     unsigned = build / "unsigned.apk"
     run(aapt, "compile", "--dir", MAIN / "res", "-o", resources)
-    run(aapt, "link", "-o", unsigned, "-I", platform, "--manifest", manifest, resources)
+    run(aapt, "link", "-o", unsigned, "-I", platform, "--manifest", manifest,
+        "--java", build / "generated", resources)
     dex = compile_java(run, edition, jdk, tools, platform, api, runtime, exe, package)
     with zipfile.ZipFile(unsigned, "a") as z:
         for path in dex.glob("*.dex"):

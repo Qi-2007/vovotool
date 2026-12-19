@@ -1,0 +1,17 @@
+<resources>
+    <!-- The system recreates the activity when the night mode changes. -->
+    <item type="id" name="home_scroll"/>
+    <item type="id" name="manage_scroll"/>
+    <item type="id" name="about_scroll"/>
+    <item type="id" name="graphics_enabled"/>
+    <item type="id" name="render_resolution"/>
+    <item type="id" name="render_width"/>
+    <item type="id" name="render_height"/>
+    <item type="id" name="target_fps"/>
+    <item type="id" name="system_fps_unlock"/>
+    <item type="id" name="effect_enhance"/>
+    <item type="id" name="veg_percent"/>
+    <item type="id" name="mouse_scale"/>
+    <item type="id" name="touchpad_gain"/>
+    <item type="id" name="fov_value"/>
+</resources>

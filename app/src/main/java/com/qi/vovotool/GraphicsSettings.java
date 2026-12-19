@@ -3,7 +3,6 @@ package com.qi.vovotool;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.graphics.Color;
 import android.util.DisplayMetrics;
 import android.view.WindowManager;
 import android.widget.*;
@@ -48,7 +47,6 @@ final class GraphicsSettings {
     static TextView label(Context c, LinearLayout parent, String value, int size) {
         TextView t = new TextView(c);
         t.setText(value);
-        t.setTextColor(Color.WHITE);
         t.setTextSize(size);
         int inset = Math.round(8 * c.getResources().getDisplayMetrics().density);
         t.setPadding(0, inset, 0, inset);
@@ -58,7 +56,6 @@ final class GraphicsSettings {
     static Switch toggle(Context c, LinearLayout parent, String title, boolean checked) {
         Switch s = new Switch(c);
         s.setText(title);
-        s.setTextColor(Color.WHITE);
         s.setChecked(checked);
         parent.addView(s);
         return s;
@@ -67,7 +64,6 @@ final class GraphicsSettings {
         label(c, parent, title, 16);
         EditText e = new EditText(c);
         e.setInputType(2);
-        e.setTextColor(Color.WHITE);
         e.setText(Integer.toString(value));
         parent.addView(e);
         return e;
@@ -89,6 +85,15 @@ final class GraphicsSettings {
         Switch systemUnlock = new SystemFpsFeature.Controls(c, p, frameRate.parent, fps).systemUnlock;
         Switch effects = new EffectsFeature.Controls(c, p, root, ui).effects;
         SeekBar veg = new VegetationFeature.Controls(c, p, root, ui).veg;
+        // These changes remain drafts until the user taps Save.
+        active.setId(R.id.graphics_enabled);
+        resolution.setId(R.id.render_resolution);
+        width.setId(R.id.render_width);
+        height.setId(R.id.render_height);
+        fps.setId(R.id.target_fps);
+        systemUnlock.setId(R.id.system_fps_unlock);
+        effects.setId(R.id.effect_enhance);
+        veg.setId(R.id.veg_percent);
         parent = ui.card(root);
         label(c, parent, "保存与应用", 20);
         TextView status = label(c, parent, "图形设置等待游戏连接", 14);

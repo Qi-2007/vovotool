@@ -3,6 +3,8 @@ package com.qi.vovotool;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -37,6 +39,7 @@ public final class MainActivity extends Activity {
     private FeatureUi featureUi;
     private Switch reportSwitch;
     private SharedPreferences prefs;
+    private String activeGame;
     private RegionTabs regionTabs;
     private TextView adapterText;
     private TextView syncWarning;
@@ -49,9 +52,9 @@ public final class MainActivity extends Activity {
         // 国服没装则自动切到国际服；选择持久化，管理页随之加载对应配置。
         boolean cnInstalled=getPackageManager().getLaunchIntentForPackage(Settings.GAME)!=null;
         boolean osInstalled=getPackageManager().getLaunchIntentForPackage(Settings.GAME_OS)!=null;
-        String active=Settings.activeGame(this);
-        if(Settings.GAME.equals(active)&&!cnInstalled&&osInstalled){Settings.setActiveGame(this,Settings.GAME_OS);active=Settings.GAME_OS;}
-        if(Settings.GAME_OS.equals(active)&&!osInstalled&&cnInstalled){Settings.setActiveGame(this,Settings.GAME);active=Settings.GAME;}
+        activeGame=Settings.activeGame(this);
+        if(Settings.GAME.equals(activeGame)&&!cnInstalled&&osInstalled){Settings.setActiveGame(this,Settings.GAME_OS);activeGame=Settings.GAME_OS;}
+        if(Settings.GAME_OS.equals(activeGame)&&!osInstalled&&cnInstalled){Settings.setActiveGame(this,Settings.GAME);activeGame=Settings.GAME;}
         prefs=Settings.preferences(this);
         developerMode=new DeveloperMode(Settings.developerLevel(prefs));
         ui=new MaterialUi(this);
@@ -103,6 +106,7 @@ public final class MainActivity extends Activity {
         EditText input=new EditText(this);input.setSingleLine(true);input.setHint("请输入验证码");
         input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        ui.styleInput(input);
         LinearLayout content=column();content.setPadding(dp(24),dp(8),dp(24),0);content.addView(input);
         Runnable submit=()->{
             if(developerMode.submit(input.getText().toString())){
@@ -124,7 +128,7 @@ public final class MainActivity extends Activity {
     }
     private void buildRegionSelector(LinearLayout parent,boolean cnInstalled,boolean osInstalled){
         text(parent,"选择游戏区服（国服 / 国际服配置独立保存）",15);
-        int initial=Settings.GAME_OS.equals(Settings.activeGame(this))?1:0;
+        int initial=Settings.GAME_OS.equals(activeGame)?1:0;
         regionTabs=new RegionTabs(this,ui,new String[]{"国服","国际服"},
             new boolean[]{cnInstalled,osInstalled},initial,index->selectRegion(index==0?Settings.GAME:Settings.GAME_OS));
         parent.addView(regionTabs,new LinearLayout.LayoutParams(-1,-2));
@@ -136,7 +140,7 @@ public final class MainActivity extends Activity {
     }
     private void updateAdapterText(){
         if(adapterText==null)return;
-        boolean os=Settings.GAME_OS.equals(Settings.activeGame(this));
+        boolean os=Settings.GAME_OS.equals(activeGame);
         adapterText.setText("当前适配 · "+(os?"国际服":"国服")+" 7.3 / ARM64");
         if(regionTabs!=null)regionTabs.select(os?1:0);
     }
@@ -147,20 +151,25 @@ public final class MainActivity extends Activity {
     }
     LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
     LinearLayout card(LinearLayout parent){return ui.card(parent);}
-    private LinearLayout page(String title,String subtitle){
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+    private LinearLayout page(int id,String title,String subtitle){
+        ScrollView scroll=new ScrollView(this);scroll.setId(id);scroll.setFillViewport(true);scroll.setClipToPadding(false);
         LinearLayout content=column();content.setPadding(dp(24),dp(16),dp(24),dp(24));scroll.addView(content);pages.addView(scroll);
         text(content,title,32).setTypeface(null,android.graphics.Typeface.BOLD);
         text(content,subtitle,14);return content;
     }
     private void buildShell(){
-        getWindow().setStatusBarColor(ui.background);getWindow().setNavigationBarColor(ui.background);
-        if(!ui.dark)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        // Android 8.0 needs a flag for dark navigation bar icons.
+        if(Build.VERSION.SDK_INT==Build.VERSION_CODES.O &&
+                (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES){
+            View decor=getWindow().getDecorView();
+            decor.setSystemUiVisibility(decor.getSystemUiVisibility() |
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         LinearLayout shell=column();shell.setBackgroundColor(ui.background);
         shell.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets.consumeSystemWindowInsets();});
         pages=new SwipePages(this,index->selectPage(index));shell.addView(pages,new LinearLayout.LayoutParams(-1,0,1));
-        homePage=page("沃沃头","为你的冒险，添一点顺手。 ");
-        managePage=page("管理","按场景整理，按习惯调整。");
+        homePage=page(R.id.home_scroll,"沃沃头","为你的冒险，添一点顺手。 ");
+        managePage=page(R.id.manage_scroll,"管理","按场景整理，按习惯调整。");
         String[] titles={"画面","操控","便携功能","其他功能","实验功能"};
         String[] descriptions={"分辨率、帧率与画面效果","原生键鼠、镜头速度与触控板","合成、日委奖励与探索派遣","界面显示与便捷设置",""};
         categoryTabs=new CategoryTabs(this,ui,titles,index->selectCategory(index));
@@ -172,7 +181,7 @@ public final class MainActivity extends Activity {
             categories[i]=column();categoryPages.addView(categories[i],new FrameLayout.LayoutParams(-1,-2));
             if(!descriptions[i].isEmpty()){TextView description=text(categories[i],descriptions[i],14);description.setPadding(0,0,0,dp(16));}
         }
-        aboutPage=page("关于","简单、直接，专注你的体验。");
+        aboutPage=page(R.id.about_scroll,"关于","简单、直接，专注你的体验。");
         LinearLayout app=card(aboutPage);
         android.widget.ImageView logo=new android.widget.ImageView(this);logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));app.addView(logo,new LinearLayout.LayoutParams(dp(64),dp(64)));
         logo.setContentDescription("沃沃头 Logo");logo.setOnClickListener(v->onLogoTap());
@@ -227,7 +236,16 @@ public final class MainActivity extends Activity {
         categoryTabs.select(target,animate);
         reveal(categories[target],animate,target>previous?1:-1);
     }
-    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("page",selectedPage);out.putInt("category",selectedCategory);}
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        out.putString("game",activeGame);
+        out.putInt("page",selectedPage);
+        out.putInt("category",selectedCategory);
+    }
+    @Override protected void onRestoreInstanceState(Bundle saved){
+        // 切换区服也会重建页面，不能用旧区服的输入覆盖新区服的设置。
+        super.onRestoreInstanceState(activeGame.equals(saved.getString("game"))?saved:new Bundle());
+    }
 
     private final SharedPreferences.OnSharedPreferenceChangeListener reportChanges=(p,key)->{
         if(key==null||Settings.REPORT_ENABLED.equals(key)||DeveloperMode.LEVEL_KEY.equals(key))updateReporting();

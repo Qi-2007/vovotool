@@ -2,28 +2,35 @@ package com.qi.vovotool;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.*;
 import android.graphics.drawable.*;
+import android.graphics.drawable.shapes.OvalShape;
+import android.graphics.drawable.shapes.PathShape;
+import android.os.Build;
 import android.view.*;
 import android.widget.*;
 
 /** Small platform-View palette; no additional runtime UI dependencies. */
 final class MaterialUi {
-    final boolean dark;
-    final int background,surface,navigationSurface,onPrimary,ink,muted,primary,selected;
+    final int background,surface,navigationSurface,onPrimary,ink,muted,primary,selected,disabled;
+    private final int ripple, trackOff, switchTrack;
+    private final Drawable.ConstantState switchThumb;
     private final Context context;
     MaterialUi(Context context){
         this.context=context;
-        dark=(context.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
-        background=Color.parseColor(dark?"#141318":"#EDEDF6");
-        surface=Color.parseColor(dark?"#211F26":"#FAF8FE");
-        navigationSurface=Color.parseColor(dark?"#292A34":"#E1E2ED");
-        onPrimary=Color.parseColor(dark?"#192B51":"#F9F8FF");
-        ink=Color.parseColor(dark?"#E6E1E9":"#30323B");
-        muted=Color.parseColor(dark?"#CAC4D0":"#5D5F68");
-        primary=Color.parseColor(dark?"#B5C4FF":"#4D5E8B");
-        selected=Color.parseColor(dark?"#2D406C":"#DDE2FA");
+        background=context.getColor(R.color.background);
+        surface=context.getColor(R.color.surface);
+        navigationSurface=context.getColor(R.color.navigation_surface);
+        onPrimary=context.getColor(R.color.on_primary);
+        ink=context.getColor(R.color.ink);
+        muted=context.getColor(R.color.muted);
+        primary=context.getColor(R.color.primary);
+        selected=context.getColor(R.color.selected);
+        disabled=context.getColor(R.color.disabled);
+        ripple=context.getColor(R.color.ripple);
+        trackOff=context.getColor(R.color.track_off);
+        switchTrack=context.getColor(R.color.switch_track);
+        switchThumb=createSwitchThumb();
     }
     int dp(int n){return Math.round(n*context.getResources().getDisplayMetrics().density);}
     Drawable round(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
@@ -33,12 +40,10 @@ final class MaterialUi {
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(12);parent.addView(card,params);return card;
     }
     Drawable feedback(int base,int radius){
-        // A different overlay color is essential: the previous ripple matched its fill.
-        int overlay=dark?0x40FFFFFF:0x334D5E8B;
         StateListDrawable fill=new StateListDrawable();
         fill.addState(new int[]{android.R.attr.state_pressed},round(blend(base,primary,.18f),radius));
         fill.addState(new int[]{},round(base,radius));
-        return new RippleDrawable(ColorStateList.valueOf(overlay),fill,round(Color.WHITE,radius));
+        return new RippleDrawable(ColorStateList.valueOf(ripple),fill,round(Color.WHITE,radius));
     }
     static int blend(int a,int b,float f){return (Integer) new android.animation.ArgbEvaluator().evaluate(f,a,b);}
     void pressFeedback(View view){
@@ -49,30 +54,138 @@ final class MaterialUi {
         released.playTogether(android.animation.ObjectAnimator.ofFloat(view,"scaleX",1f),android.animation.ObjectAnimator.ofFloat(view,"scaleY",1f));released.setDuration(160);
         states.addState(new int[]{android.R.attr.state_pressed},pressed);states.addState(new int[]{},released);view.setStateListAnimator(states);
     }
-    private ColorStateList tint(){return new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{primary,muted});}
+    // Flyme dark mode recolors solid drawables even with force-dark disabled.
+    // Use a one-pixel texture for each color, so sizes and shadows stay native.
+    private Drawable.ConstantState createSwitchThumb(){
+        StateListDrawable states=new StateListDrawable();
+        states.addState(new int[]{-android.R.attr.state_enabled},knob(20,disabled,true));
+        states.addState(new int[]{android.R.attr.state_checked},knob(20,primary,true));
+        states.addState(new int[]{},knob(20,context.getColor(R.color.switch_thumb_off),true));
+        return states.getConstantState();
+    }
+    private Drawable knob(int diameter,int color,boolean shadow){
+        ShapeDrawable circle=new ShapeDrawable(new OvalShape());
+        circle.setIntrinsicWidth(dp(diameter));
+        circle.setIntrinsicHeight(dp(diameter));
+        Paint paint=circle.getPaint();
+        if(shadow){
+            // The stock Material switch multiplies its tint by an off-white base.
+            color=Color.rgb(Color.red(color)*250/255,Color.green(color)*250/255,Color.blue(color)*250/255);
+            paint.setShadowLayer(dp(1),0,dp(1),0x55000000);
+        }
+        paint.setShader(new BitmapShader(pixel(color),Shader.TileMode.CLAMP,Shader.TileMode.CLAMP));
+        return circle;
+    }
+    private Bitmap pixel(int color){
+        Bitmap bitmap=Bitmap.createBitmap(1,1,Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(color);
+        return bitmap;
+    }
+    private Drawable strip(int color){
+        return new BitmapDrawable(context.getResources(),pixel(color));
+    }
+    private void styleSwitch(Switch s){
+        s.setTextColor(ink);
+        s.setMinHeight(dp(64));
+        s.setPaddingRelative(0,dp(8),dp(4),dp(8));
+        s.setSwitchPadding(dp(16));
+        s.setSwitchMinWidth(dp(40));
+        s.setShowText(false);
+        s.setSplitTrack(false);
+        s.setThumbTintList(null);
+        s.setTrackTintList(null);
+        s.setThumbDrawable(switchThumb.newDrawable(context.getResources()));
+        LayerDrawable track=new LayerDrawable(new Drawable[]{round(switchTrack,7)});
+        track.setLayerGravity(0,Gravity.CENTER);
+        track.setLayerWidth(0,dp(24));
+        track.setLayerHeight(0,dp(14));
+        s.setTrackDrawable(track);
+        s.refreshDrawableState();
+    }
+    private Drawable underline(int color,int height){
+        LayerDrawable line=new LayerDrawable(new Drawable[]{strip(color)});
+        line.setLayerGravity(0,Gravity.BOTTOM|Gravity.FILL_HORIZONTAL);
+        line.setLayerHeight(0,dp(height));
+        return line;
+    }
+    void styleInput(TextView input){
+        StateListDrawable lines=new StateListDrawable();
+        lines.addState(new int[]{-android.R.attr.state_enabled},underline(trackOff,1));
+        lines.addState(new int[]{android.R.attr.state_focused},underline(primary,2));
+        lines.addState(new int[]{},underline(disabled,1));
+        input.setTextColor(ink);
+        input.setHintTextColor(muted);
+        input.setMinHeight(dp(52));
+        int start=input.getPaddingStart(),end=input.getPaddingEnd();
+        int top=input.getPaddingTop(),bottom=input.getPaddingBottom();
+        input.setBackgroundTintList(null);
+        input.setBackground(lines);
+        input.setPaddingRelative(start,top,end,Math.max(bottom,dp(8)));
+    }
+    private void styleSlider(SeekBar seek){
+        StateListDrawable filled=new StateListDrawable();
+        filled.addState(new int[]{-android.R.attr.state_enabled},strip(disabled));
+        filled.addState(new int[]{},strip(primary));
+        LayerDrawable track=new LayerDrawable(new Drawable[]{
+                round(trackOff,1),new ClipDrawable(filled,Gravity.LEFT,ClipDrawable.HORIZONTAL)});
+        track.setId(0,android.R.id.background);
+        track.setId(1,android.R.id.progress);
+        for(int i=0;i<2;i++){
+            track.setLayerGravity(i,Gravity.CENTER_VERTICAL|Gravity.FILL_HORIZONTAL);
+            track.setLayerHeight(i,dp(2));
+        }
+        seek.setProgressBackgroundTintList(null);
+        seek.setProgressTintList(null);
+        seek.setThumbTintList(null);
+        seek.setProgressDrawable(track);
+        // SeekBar measures its touch area from the thumb's intrinsic size.
+        StateListDrawable handle=new StateListDrawable();
+        handle.addState(new int[]{-android.R.attr.state_enabled},new InsetDrawable(knob(12,disabled,false),dp(10)));
+        handle.addState(new int[]{android.R.attr.state_pressed},new InsetDrawable(knob(16,primary,false),dp(8)));
+        handle.addState(new int[]{},new InsetDrawable(knob(12,primary,false),dp(10)));
+        seek.setThumb(handle);
+        seek.setSplitTrack(false);
+        seek.refreshDrawableState();
+    }
     void styleTree(View view){
+        if(Build.VERSION.SDK_INT>=29)view.setForceDarkAllowed(false);
+        // Tabs manage their own selection and disabled colors, including during a drag.
+        if(view instanceof RegionTabs || view instanceof CategoryTabs)return;
         if(view instanceof TextView && !(view instanceof android.widget.RadioButton)){TextView t=(TextView)view;t.setTextColor(t.getTextSize()/context.getResources().getDisplayMetrics().scaledDensity<=15?muted:ink);t.setFontFeatureSettings("kern");}
-        if(view instanceof Switch){Switch s=(Switch)view;s.setTextColor(ink);s.setMinHeight(dp(64));s.setPadding(0,dp(8),0,dp(8));s.setSwitchPadding(dp(16));s.setThumbTintList(tint());s.setTrackTintList(tint());}
+        if(view instanceof Switch)styleSwitch((Switch)view);
         else if(view instanceof Button && !(view instanceof android.widget.RadioButton)){Button b=(Button)view;b.setAllCaps(false);b.setTextColor(primary);b.setTextSize(14);b.setMinHeight(dp(48));b.setStateListAnimator(null);b.setElevation(0);b.setTranslationZ(0);b.setBackground(feedback(selected,24));pressFeedback(b);ViewGroup.LayoutParams old=b.getLayoutParams();if(old instanceof LinearLayout.LayoutParams){LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)old;lp.height=-2;lp.topMargin=dp(8);lp.bottomMargin=dp(4);b.setLayoutParams(lp);}b.setPadding(dp(16),dp(12),dp(16),dp(12));}
-        else if(view instanceof EditText){EditText e=(EditText)view;e.setTextColor(ink);e.setMinHeight(dp(52));e.setBackgroundTintList(ColorStateList.valueOf(primary));}
-        if(view instanceof SeekBar)((SeekBar)view).setProgressTintList(ColorStateList.valueOf(primary));
+        else if(view instanceof EditText)styleInput((EditText)view);
+        else if(view instanceof SeekBar)styleSlider((SeekBar)view);
         if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)styleTree(group.getChildAt(i));}
     }
-    Drawable icon(final int kind,final int color){
-        Drawable d=new Drawable(){
-            final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(Canvas canvas){
-                canvas.save();canvas.translate(getBounds().left,getBounds().top);canvas.scale(getBounds().width()/24f,getBounds().height()/24f);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.8f);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeCap(Paint.Cap.ROUND);
-                if(kind==0){Path h=new Path();h.moveTo(3,11);h.lineTo(12,3);h.lineTo(21,11);h.moveTo(5,10);h.lineTo(5,21);h.lineTo(10,21);h.lineTo(10,15);h.lineTo(14,15);h.lineTo(14,21);h.lineTo(19,21);h.lineTo(19,10);canvas.drawPath(h,p);}
-                else if(kind==1){for(int y=6;y<=18;y+=6)canvas.drawLine(3,y,21,y,p);canvas.drawCircle(8,6,2,p);canvas.drawCircle(16,12,2,p);canvas.drawCircle(9,18,2,p);}
-                else{canvas.drawCircle(12,12,9,p);canvas.drawLine(12,11,12,17,p);canvas.drawPoint(12,7,p);}
-                canvas.restore();
+    ShapeDrawable icon(int kind){
+        // Flyme darkens lines and points differently from circles. Draw all
+        // strokes of each icon in a single path, including the round-capped dot.
+        Path path=new Path();
+        if(kind==0){
+            path.moveTo(3,11);path.lineTo(12,3);path.lineTo(21,11);
+            path.moveTo(5,10);path.lineTo(5,21);path.lineTo(10,21);path.lineTo(10,15);
+            path.lineTo(14,15);path.lineTo(14,21);path.lineTo(19,21);path.lineTo(19,10);
+        }else if(kind==1){
+            for(int y=6;y<=18;y+=6){
+                path.moveTo(3,y);path.lineTo(21,y);
             }
-            @Override public void setAlpha(int alpha){p.setAlpha(alpha);}
-            @Override public void setColorFilter(ColorFilter filter){p.setColorFilter(filter);}
-            @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
-            @Override public int getIntrinsicWidth(){return dp(24);}
-            @Override public int getIntrinsicHeight(){return dp(24);}
-        };return d;
+            path.addCircle(8,6,2,Path.Direction.CW);
+            path.addCircle(16,12,2,Path.Direction.CW);
+            path.addCircle(9,18,2,Path.Direction.CW);
+        }else{
+            path.addCircle(12,12,9,Path.Direction.CW);
+            path.moveTo(12,11);path.lineTo(12,17);
+            path.moveTo(12,6.95f);path.lineTo(12,7.05f);
+        }
+        ShapeDrawable icon=new ShapeDrawable(new PathShape(path,24,24));
+        icon.setIntrinsicWidth(dp(24));
+        icon.setIntrinsicHeight(dp(24));
+        Paint paint=icon.getPaint();
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1.8f);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        return icon;
     }
 }

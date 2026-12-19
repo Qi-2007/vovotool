@@ -1,0 +1,15 @@
+<resources>
+    <color name="background">#141318</color>
+    <color name="surface">#211F26</color>
+    <color name="navigation_surface">#292A34</color>
+    <color name="primary">#B5C4FF</color>
+    <color name="on_primary">#192B51</color>
+    <color name="selected">#2D406C</color>
+    <color name="ink">#E6E1E9</color>
+    <color name="muted">#CAC4D0</color>
+    <color name="disabled">#8E8D9A</color>
+    <color name="switch_thumb_off">#A5A3B0</color>
+    <color name="switch_track">#424049</color>
+    <color name="track_off">#50505D</color>
+    <color name="ripple">#20FFFFFF</color>
+</resources>

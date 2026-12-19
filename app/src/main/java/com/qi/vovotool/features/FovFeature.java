@@ -6,7 +6,6 @@ import static com.qi.vovotool.GraphicsSettings.toggle;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.graphics.Color;
 import android.text.InputType;
 import android.widget.Button;
 import android.widget.EditText;
@@ -36,8 +35,8 @@ final class FovFeature extends Feature {
                 (v, checked) -> p.edit().putBoolean(FOV_ENABLED, checked).apply());
         label(c, parent, "目标视场角（15～170 度，默认 90）", 16);
         EditText fovValue = new EditText(c);
+        fovValue.setId(R.id.fov_value);
         fovValue.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        fovValue.setTextColor(Color.WHITE);
         fovValue.setText(number(p.getFloat(FOV_VALUE, FOV_DEFAULT)));
         parent.addView(fovValue);
         Switch preserveAim = toggle(
