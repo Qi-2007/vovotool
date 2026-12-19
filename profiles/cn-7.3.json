@@ -9,7 +9,8 @@
     "menuTapDownTypeSlot": "0x15ceecb8",
     "menuTapClickTypeSlot": "0x15ceecc8",
     "fogSettingsSlot": "0x16268e48",
-    "underwaterMaskFlag": "0x15ce3720"
+    "underwaterMaskFlag": "0x15ce3720",
+    "highQualityHalfParticle": "0x1626b29c"
   },
   "layout": {
     "rootManager": "0x9110",
@@ -94,6 +95,9 @@
     "layerRatio": "0x8c",
     "layerWidth": "0x94",
     "layerHeight": "0x98",
+    "layerSecondWidth": "0x9c",
+    "layerSecondHeight": "0xa0",
+    "layerFinalTarget": "0xa8",
     "layerOutputWidth": "0xb0",
     "layerOutputHeight": "0xb4",
     "layerRefresh": "0x85",
@@ -836,6 +840,23 @@
       "name": "mapResinReadId",
       "rva": 259043308,
       "bytes": "606240b91f9c0371a00100541fa80171"
+    }
+  ],
+  "particleResolution": [
+    {
+      "name": "graphicsPreCull",
+      "rva": 151979800,
+      "bytes": "eb2bba6de923016dfd1300f9fe5f03a9"
+    },
+    {
+      "name": "graphicsParticleSetting",
+      "rva": 79263016,
+      "bytes": "1f1c0072a8b60890e9079f1a09710a39"
+    },
+    {
+      "name": "graphicsParticleMode",
+      "rva": 87840028,
+      "bytes": "287508d008714a391f05007161010054"
     }
   ]
 }

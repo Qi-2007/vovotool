@@ -23,12 +23,29 @@ void simulate(P mismatch,P failure=0){
 }
 void exercise(const profile::Profile& config){
     profile::active=&config;
-    const size_t size=std::max(config.singletonRoot,config.underwaterMaskFlag)+0x1000;
+    const size_t size=std::max({config.singletonRoot,config.underwaterMaskFlag,config.highQualityHalfParticle})+0x1000;
     image=(P)mmap(nullptr,size,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
     assert(image!=(P)MAP_FAILED);
     hookFunction=fakeHook;
     seed(profile::active->corePins);seed(profile::active->craftPins);seed(profile::active->expeditionPins);seed(profile::active->dailyPins);
     seed(profile::active->mapMousePins);seed(profile::active->menuMousePins);seed(profile::active->menuTapPins);seed(profile::active->uidPins);
+    seed(config.particleResolutionPins);
+    for(const auto& pin:config.particleResolutionPins){
+        particleResolution::install(image);
+        assert(particleResolution::ready);
+        *(unsigned char*)(image+pin.rva)^=1;
+        particleResolution::install(image);
+        assert(!particleResolution::ready);
+        *(unsigned char*)(image+pin.rva)^=1;
+    }
+    failAt=image+config.graphicsPreCull;
+    particleResolution::install(image);
+    assert(!particleResolution::ready);
+    failAt=0;
+    write<uint8_t>(image+config.highQualityHalfParticle,2);
+    particleResolution::install(image);
+    assert(!particleResolution::ready);
+    write<uint8_t>(image+config.highQualityHalfParticle,0);
     seed(config.pickupPins);
     seed(config.teleportPins);
     seed(config.clockSpeedupPins);

@@ -43,6 +43,123 @@ void fakeRebuild(void*,void*){
     float gain=read<uint8_t>(0x1160)?read<float>(0x1168):1.f;
     write<int>(0x40e0,int(std::floor(read<int>(0x1094)*gain))&~1);write<int>(0x40e4,int(std::floor(read<int>(0x1098)*gain))&~1);
 }
+static int seenSecondW,seenSecondH;
+static float seenGain;
+static int refreshCount;
+static void fakePreCull(void* layer,void* method){
+    fakePrepare(layer,method);
+    seenSecondW=read<int>(0x109c);
+    seenSecondH=read<int>(0x10a0);
+    seenGain=read<float>(0x1168);
+}
+static void fakeUpdate(void* layer,void* method){
+    if(!read<uint8_t>(0x1085))return;
+    write<uint8_t>(0x1085,0);
+    refreshCount++;
+    write<int>(0x10b0,renderOutputWidth.load());write<int>(0x10b4,renderOutputHeight.load());
+    rebuildSceneHook(layer,method);
+}
+
+static void checkParticleResolution(const profile::Profile& config){
+    auto mock=config;
+    mock.graphicsMainCamera=(P)&fakeMainCamera;
+    mock.highQualityHalfParticle=0x5500;
+    profile::active=&mock;
+    auto& c=graphicsApplied;
+    c={};
+    c.active=c.resolution=true;
+    c.path=3;
+    c.nativeWidth=2400;c.nativeHeight=1080;
+    renderOutputWidth=c.width=2040;renderOutputHeight=c.height=916;
+    realRebuildScene=fakeRebuild;
+    realPostProcessUpdate=fakeUpdate;
+    particleResolution::originalPreCull=fakePreCull;
+    particleResolution::ready=true;
+    particleResolution::alignedLayer=0;
+    refreshCount=0;
+    void* layer=(void*)0x1000;
+    write<uint8_t>(0x10d1,0);
+    write<int>(0x10b0,c.width);write<int>(0x10b4,c.height);
+    write<int>(0x1094,1280);write<int>(0x1098,574);
+    write<int>(0x109c,1280);write<int>(0x10a0,574);
+    write<uint8_t>(0x1160,0);write<float>(0x1168,.8f);
+    write<uint8_t>(0x5500,0);
+    rebuildSceneHook(layer,nullptr);
+    postProcessUpdateHook(layer,nullptr);
+    assert(!refreshCount&&read<int>(0x40e0)==1280&&read<int>(0x40e4)==574);
+    assert(chooseRenderSize(1280,574,true,c).newWidth==2040);
+
+    write<uint8_t>(0x5500,1);
+    for(P offset:{0x18,0xd1}){
+        write<uint8_t>(0x1000+offset,1);
+        postProcessUpdateHook(layer,nullptr);
+        write<uint8_t>(0x1000+offset,0);
+    }
+    write<P>(0x10a8,0x3000);
+    postProcessUpdateHook(layer,nullptr);
+    write<P>(0x10a8,0);
+    renderOutputWidth=2400;
+    write<int>(0x10b0,2400);
+    postProcessUpdateHook(layer,nullptr);
+    renderOutputWidth=c.width; // layer still has the old width until Update
+    rebuildSceneHook(layer,nullptr);
+    assert(read<int>(0x40e0)==1280);
+    c.resolution=false;postProcessUpdateHook(layer,nullptr);c.resolution=true;
+    c.active=false;postProcessUpdateHook(layer,nullptr);c.active=true;
+    particleResolution::ready=false;postProcessUpdateHook(layer,nullptr);particleResolution::ready=true;
+    assert(!refreshCount&&!particleResolution::alignedLayer);
+
+    postProcessUpdateHook(layer,nullptr);
+    assert(refreshCount==1&&read<int>(0x40e0)==2040&&read<int>(0x40e4)==916);
+    assert(renderScaleStatus==1&&particleResolution::alignedLayer==0x1000);
+    postProcessUpdateHook(layer,nullptr);
+    assert(refreshCount==1);
+    for(bool effects:{false,true}){
+        c.effects=effects;
+        assert(!chooseRenderSize(1020,458,true,c).changed());
+        assert(chooseRenderSize(1280,574,true,c).newWidth==2040);
+        assert(!chooseRenderSize(2040,916,false,c).changed());
+    }
+    c.effects=false;
+    write<uint8_t>(0x1160,1);
+    rebuildSceneHook(layer,nullptr);
+    assert(read<int>(0x40e0)==2040&&read<int>(0x40e4)==916);
+    particleResolution::preCull(layer,nullptr);
+    assert(preparedW==2040&&preparedH==916&&seenSecondW==2040&&seenSecondH==916&&seenGain==1.f);
+    assert(read<int>(0x1094)==1280&&read<int>(0x1098)==574&&read<int>(0x109c)==1280&&read<int>(0x10a0)==574);
+    assert(read<float>(0x1168)==.8f&&read<uint8_t>(0x1160)==1&&read<uint8_t>(0x5500)==1);
+    // A changed or offscreen target must never get dimensions from the previous frame.
+    write<int>(0x40e0,1280);
+    particleResolution::preCull(layer,nullptr);
+    assert(preparedW==1280&&seenSecondW==1280);
+    write<int>(0x40e0,2040);
+    write<uint8_t>(0x10d1,1);
+    particleResolution::preCull(layer,nullptr);
+    assert(preparedW==1280);
+    write<uint8_t>(0x10d1,0);
+
+    write<uint8_t>(0x1160,0);
+    write<uint8_t>(0x5500,0);
+    postProcessUpdateHook(layer,nullptr);
+    postProcessUpdateHook(layer,nullptr);
+    particleResolution::preCull(layer,nullptr);
+    assert(refreshCount==2&&!particleResolution::alignedLayer&&preparedW==1280&&preparedH==574);
+    assert(read<int>(0x40e0)==1280&&read<int>(0x40e4)==574);
+    assert(chooseRenderSize(1020,458,true,c).newWidth==2040);
+
+    // The previous scene was destroyed before it received a switch-off.
+    particleResolution::alignedLayer=0x1800;
+    write<uint8_t>(0x10d1,1);
+    postProcessUpdateHook(layer,nullptr);
+    assert(particleResolution::alignedLayer==0x1800);
+    write<uint8_t>(0x10d1,0);
+    postProcessUpdateHook(layer,nullptr);
+    assert(!particleResolution::alignedLayer&&refreshCount==2);
+    particleResolution::alignedLayer=0x1800;
+    rebuildSceneHook(layer,nullptr);
+    assert(!particleResolution::alignedLayer&&chooseRenderSize(1020,458,true,c).changed());
+    profile::active=&config;
+}
 int main(){
     auto mock=profile::cn;
     mock.graphicsMainCamera=(P)&fakeMainCamera;
@@ -140,5 +257,7 @@ int main(){
     graphicsApplied.active=false;photoReadHook((void*)0x5000,&full,0,0,false);assert(resizeCalls==2&&seenPhotoPointer==&full);graphicsApplied.active=true;
     write<int>(0x51e0,2429);write<int>(0x51e4,1518);allowResize=false;int before=readCalls;
     photoReadHook((void*)0x5000,&full,0,0,false);assert(photoStatus==-3&&readCalls==before); // no read into failed allocation
-    puts("PASS: Vulkan sizing and cleanup, engine experiments, photo resize before read for smaller/larger output, reused texture, partial/disabled pass-through, allocation failure");
+    checkParticleResolution(profile::cn);
+    checkParticleResolution(profile::global);
+    puts("PASS: half-particle sharpening, hot toggle, camera and post-process sizes, Vulkan sizing and cleanup, engine experiments, photo resize before read for smaller/larger output, reused texture, partial/disabled pass-through, allocation failure");
 }

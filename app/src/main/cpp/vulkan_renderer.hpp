@@ -46,7 +46,8 @@ VkResult createImageHook(VkDevice d,const VkImageCreateInfo* p,const VkAllocatio
     auto c=graphicsConfiguration();auto info=*p;
     bool attachment=(p->usage&(VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT))!=0;
     RenderSize s{p->extent.width,p->extent.height,p->extent.width,p->extent.height};
-    if((p->usage&VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)&&mainRenderSize(s.width,s.height,c)){
+    if((p->usage&VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)&&mainRenderSize(s.width,s.height,c)&&
+       !particleResolution::halfTarget(s.width,s.height,c)){
         graphicsSceneWidth=s.width;graphicsSceneHeight=s.height;
     }
     if(attachment&&p->imageType==VK_IMAGE_TYPE_2D&&p->extent.depth==1&&p->arrayLayers==1)

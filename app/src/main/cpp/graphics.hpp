@@ -58,6 +58,7 @@ template<class T>void rememberRender(std::unordered_map<uint64_t,RenderSize>& m,
 RenderSize chooseRenderSize(uint32_t w,uint32_t h,bool attachment,const GraphicsConfig& c){
     RenderSize s{w,h,w,h};
     if(!graphicsVerified||!c.active||graphicsError==-4)return s;
+    if(attachment&&particleResolution::halfTarget(w,h,c))return s;
     // Diagnostic modes: 0=game extents, 1=Vulkan scene/output sizing,
     // 2=experimental PostProcessLayer sizing. Only submitted draws prove sizing.
     // Full output resizing is enabled only with the matching native ReadPixels
@@ -84,5 +85,6 @@ void installGraphics(P address){
     if(hookFunction((void*)(address+profile::active->graphicsRebuildScene),(void*)rebuildSceneHook,(void**)&realRebuildScene)!=0||
        hookFunction((void*)(address+profile::active->graphicsPostProcessUpdate),(void*)postProcessUpdateHook,(void**)&realPostProcessUpdate)!=0||
        hookFunction((void*)(address+profile::active->graphicsPrepareScene),(void*)prepareSceneHook,(void**)&realPrepareScene)!=0){graphicsError=-8;return;}
+    particleResolution::install(address);
     graphicsVerified=true;
 }

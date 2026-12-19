@@ -20,7 +20,7 @@
 | 角色虚化 | AvatarFade | avatar_fade |
 | 隐藏伤害跳字、禁用水下遮罩、禁用镜头碰撞处理 | DamageText、UnderwaterMask、CameraCollision，共用 GraphicsToggle | damage_text、underwater_mask、camera_collision |
 | 视场角、事件镜头、雾 | Fov、EventCamera、Fog | fov、event_camera、fog |
-| 图形总设置、分辨率、帧率、特效、植被 | Graphics、Resolution、FrameRate、Effects、Vegetation | graphics、resolution、frame_rate、effects、vegetation、vulkan_renderer |
+| 图形总设置、分辨率、帧率、特效、植被 | Graphics、Resolution、FrameRate、Effects、Vegetation | graphics、resolution、frame_rate、effects、vegetation、particle_resolution、vulkan_renderer |
 | 图像读回、渲染诊断 | Photo、RenderProbe | photo、render_probe |
 | 国服扫码登录、系统帧率策略 | QrLogin、SystemFps | 纯 Java，分别使用 QrLoginBridge 和 SystemFpsUnlock |
 

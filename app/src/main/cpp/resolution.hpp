@@ -15,6 +15,7 @@ bool mainSceneLayer(P layer){
     P camera=read<P>(layer+offsets().layerCamera);
     return classIs(camera,"Camera")&&camera==reinterpret_cast<P>(reinterpret_cast<void*(*)(void*)>(base.load()+profile::active->graphicsMainCamera)(nullptr));
 }
+#include "particle_resolution.hpp"
 int sceneInputSize(int target,float gain){
     int input=static_cast<int>(std::ceil(double(target)/gain));
     for(int i=0;i<3&&((static_cast<int>(std::floor(float(input)*gain)))&~1)<target;i++)input++;
@@ -28,6 +29,7 @@ void recordSceneTarget(P layer){
 }
 void rebuildSceneHook(void* object,void* method){
     P layer=reinterpret_cast<P>(object);auto c=graphicsConfiguration();
+    if(c.path==3)return particleResolution::rebuild(object,method,c);
     if(c.path!=2){realRebuildScene(object,method);return;}
     bool main=mainSceneLayer(layer);
     int oldW=0,oldH=0;bool adjusted=false;
@@ -54,6 +56,7 @@ void postProcessUpdateHook(void* object,void* method){
     updateGraphics(b);
     if(b)updateUidVisibility(b);
     P layer=reinterpret_cast<P>(object);auto c=graphicsConfiguration();
+    if(c.path==3)particleResolution::update(layer,c);
     if(c.path!=2){realPostProcessUpdate(object,method);return;}
     static int64_t lastRequest=0;
     if(graphicsVerified&&mainSceneLayer(layer)){

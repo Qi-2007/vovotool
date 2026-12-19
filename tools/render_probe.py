@@ -15,13 +15,19 @@ def describe(data):
     for index,f in enumerate(data.get('frames',[])):
         print('frame',index,{k:f[k] for k in ('submits','commandBuffers','missingCommandBuffers','dropped')},'passes',len(f['passes']),'presented',[(i.get('width'),i.get('height')) for i in f['presented']])
     if not data.get('frames'):return
-    for index,p in enumerate(data['frames'][0]['passes']):
+    frame=data['frames'][0]
+    # Match the device's presented aspect. A fixed 16:10 filter hides both
+    # the main and half-size inputs on wider phone displays.
+    aspects=[i['width']/i['height'] for i in frame.get('presented',[]) if i.get('width') and i.get('height')]
+    for index,p in enumerate(frame['passes']):
         if not p['draws']:continue
         rasters=p['raster'];geo=[r for r in rasters if r['pipelineKnown'] and r['depthTest']]
         dims=collections.Counter()
         for r in rasters:dims[tuple(r['viewport'])]+=r['calls']
         image=lambda i:(i.get('width'),i.get('height'),i.get('format'))
-        source=[image(i) for i in p['sampledInputs'] if i.get('width',0)>=320 and .9<((i.get('width',0)/max(i.get('height',1),1))/1.6)<1.1]
+        source=[image(i) for i in p['sampledInputs'] if i.get('width',0)>=320 and i.get('height')
+                and (any(.9<i['width']/i['height']/ratio<1.1 for ratio in aspects)
+                     if aspects else i['width']>i['height'])]
         print(index,'draws',p['draws'],'depth',sum(r['calls'] for r in geo),'area',p['area'],'attachments',[image(i) for i in p['attachments']],'vp',dims.most_common(3),'landscape inputs',sorted(set(source)))
 if __name__=='__main__':
     out=Path(sys.argv[1]);response=call('capture_render');print(response.strip())
