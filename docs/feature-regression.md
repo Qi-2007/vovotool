@@ -8,6 +8,7 @@
 | 反角色虚化 | `disable_character_fade` | 开 | `avatarFadeState` |
 | 隐藏伤害跳字 | `hide_damage_text` | 关 | `damageTextState` |
 | 禁用水下遮罩 | `disable_underwater_mask` | 关 | `underwaterMaskState` |
+| 禁用镜头碰撞处理 | `disable_camera_collision` | 关 | `cameraCollisionState` |
 | 取消队伍读条 | `skip_team_loading` | 开 | `teamLoadingState` |
 
 以上功能都可以独立于 PC 界面开关生效。对照时应同时覆盖主开关开启和关闭两种情况。历史记录中提到的旧版开关联动、临时安装状态或旧版数值不适用于所有版本。
@@ -44,6 +45,16 @@
 [原生测试](../tests/underwater_mask_test.cpp)核对两处读指令的目标地址、热切换、嵌套调用和异常恢复。`underwaterMaskState` 的两项分别是安装状态和开关值，状态码与伤害跳字一致。实机回归时，分别在水面游泳和潜水时开启、关闭开关，检查遮罩消失和恢复、水花保留、出水后再次入水的表现。
 
 用户反馈 0.1.45 的「禁用水下遮罩」功能测试正常，未注明测试区服。
+
+## 禁用镜头碰撞处理
+
+参考 [Fufu 的镜头碰撞实现](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/4955579d4a9e5211b694966e69f0dfd9bba8ed0c/FufuLauncher.UnlockerIsland/CameraCollision/CameraCollision.cpp)。开关在「管理 → 画面」，默认关闭。只在主界面的普通跟随镜头下生效。地图、祈愿、拍照、平行镜头和过场保留原有处理。角色移动与场景碰撞规则保持不变。
+
+7.3 的 `FCPGFOAPCLG.IJCCDKDAHBA` 入口为国服 `0x88b2e2c`、国际服 `0x8f670b0`。校验入口、碰撞判断、`LookAt` 读取和事件目标判断。传入的 `JPIPEBDMJPD` 是未装箱的引用参数。仅当模式（+0x240）为 Normal、跳过标志（+0x291）为 0 且事件目标标志（+0x293）为有效布尔值时，在原函数执行期间临时将跳过标志设为 1。`cameraCollisionState` 依次记录安装状态与开关值。
+
+[原生测试](../tests/camera_collision_test.cpp)覆盖两服页面识别、镜头模式、参数转发、开关和异常恢复。实机回归时让角色背靠墙，保持镜头距离并转动视角，对照开关前后镜头是否自动拉近。再检查进入地图、祈愿和拍照页面后返回的表现。
+
+用户反馈 0.1.46 的「禁用镜头碰撞处理」功能测试正常，未注明测试区服。
 
 ## 队伍配置
 

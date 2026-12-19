@@ -20,6 +20,7 @@
 #include "avatar_fade.hpp"
 #include "damage_text.hpp"
 #include "underwater_mask.hpp"
+#include "camera_collision.hpp"
 #include "fov.hpp"
 #include "event_camera.hpp"
 #include "fog.hpp"
