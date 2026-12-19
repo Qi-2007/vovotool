@@ -132,8 +132,10 @@ def compile_java(run, edition, jdk, tools, platform, api, runtime, exe, package)
     return dex
 
 
-def sign_apk(run, jdk, tools, exe, aligned, apk):
-    key = ROOT / "signing/debug.keystore"
+def sign_apk(run, jdk, tools, exe, aligned, apk, keystore=None):
+    key = keystore or ROOT / "signing/debug.keystore"
+    if keystore is not None and not key.is_file():
+        raise SystemExit(f"Signing key does not exist: {key}")
     key.parent.mkdir(exist_ok=True)
     if not key.exists():
         run(jdk / f"keytool{exe}", "-genkeypair", "-keystore", key, "-storepass", "android",
@@ -148,6 +150,7 @@ def sign_apk(run, jdk, tools, exe, aligned, apk):
 def main(linux=sys.platform.startswith("linux")):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edition", choices=("public", "internal"), default="public")
+    parser.add_argument("--keystore", type=Path, help="Use an existing project signing key without copying it")
     parser.add_argument("--system-sdk", action="store_true", help="Use JAVA_HOME and ANDROID_HOME")
     if linux:
         parser.add_argument("--skip-native", action="store_true", help="Build Java and resources only")
@@ -166,7 +169,7 @@ def main(linux=sys.platform.startswith("linux")):
 
     aapt = tools / f"aapt2{exe}"
     package, version, manifest, entries = module_resources(edition)
-    run(sys.executable, ROOT / "tools/generate_profile.py", "--check")
+    run(sys.executable, ROOT / "tools/generate_profile.py", "--check", "--edition", options.edition)
     libs = () if linux and options.skip_native else compile_native(run, edition, llvm, exe)
     resources = build / "resources.zip"
     unsigned = build / "unsigned.apk"
@@ -188,7 +191,7 @@ def main(linux=sys.platform.startswith("linux")):
     suffix = "-linuxbuild" if linux else ""
     apk = ROOT / "dist" / f"vovotool-{version}{edition.suffix}-arm64{suffix}.apk"
     apk.parent.mkdir(exist_ok=True)
-    sign_apk(run, jdk, tools, exe, aligned, apk)
+    sign_apk(run, jdk, tools, exe, aligned, apk, options.keystore.resolve() if options.keystore else None)
     with zipfile.ZipFile(apk) as z:
         verify_module_entries(z, entries)
         expected = {"lib/arm64-v8a/" + path.name for path in libs}

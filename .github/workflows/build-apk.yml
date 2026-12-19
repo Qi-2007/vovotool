@@ -44,7 +44,9 @@ jobs:
 
       - name: Build preview APK with a temporary key
         if: env.SIGNING_ENV == 'preview'
-        run: python tools/build.py --system-sdk
+        env:
+          EDITION: ${{ github.event.repository.private && hashFiles('app/src/internal/java/com/qi/vovotool/InternalFeatures.java') != '' && 'internal' || 'public' }}
+        run: python tools/build.py --system-sdk --edition $env:EDITION
 
       - name: Build main APK and verify signing certificate
         if: env.SIGNING_ENV == 'apk-signing'

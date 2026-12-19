@@ -62,7 +62,7 @@ class Edition:
     def native_flags(self):
         if not self.internal:
             return []
-        return ["-DVOVOTOOL_INTERNAL=1", "-I", self.private / "cpp"]
+        return ["-DVOVOTOOL_INTERNAL=1", "-I", self.private / "cpp", "-I", self.build / "generated"]
 
     def java_sources(self):
         sources = sorted((self.src / "main/java").rglob("*.java"))

@@ -59,7 +59,6 @@ final class GameConfig {
         Map<String, Object> row = new LinkedHashMap<>(values);
         row.put("proxy_port", touchpad ? runtime.getInt("proxy_port") : 0);
         row.put("proxy_token", touchpad ? runtime.getString("proxy_token", "") : "");
-        row.put("region_unlock_token", reporting ? runtime.getLong("region_unlock_token") : 0L);
         row.put("look_refresh", reporting ? runtime.getLong("look_refresh") : 0L);
         row.put("render_capture", reporting ? runtime.getLong("render_capture") : 0L);
         MatrixCursor cursor = new MatrixCursor(row.keySet().toArray(new String[0]), 1);

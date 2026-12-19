@@ -30,12 +30,10 @@ final class FeatureRegistry {
         register(new TeamLoadingFeature());
         register(new TeleportAnimationFeature());
         register(new AvatarFadeFeature());
-        register(new AvatarSwitchFeature());
         register(new AutoPickupFeature());
         register(new FovFeature());
         register(new EventCameraFeature());
         register(new FogFeature());
-        register(new RegionUnlockFeature());
         register(new LookSensitivityFeature());
         register(new GraphicsFeature());
         register(new TouchpadFeature());
@@ -95,15 +93,18 @@ final class FeatureRegistry {
             return;
         }
         try (Cursor cursor = config.cursor(Bundle.EMPTY)) {
-            if (cursor.moveToFirst()) new FeatureRegistry().apply(context, cursor);
+            if (cursor.moveToFirst()) new FeatureRegistry().apply(context, cursor, Bundle.EMPTY);
         } catch (RuntimeException error) {
             android.util.Log.w("vovotool", "Unable to apply initial settings", error);
         }
     }
 
-    void apply(Context context, Cursor cursor) {
+    void apply(Context context, Cursor cursor, Bundle commands) {
         for (ShortcutFeature shortcut : shortcuts) shortcut.readShortcut(cursor);
-        for (Feature feature : features) feature.apply(context, cursor);
+        for (Feature feature : features) {
+            feature.apply(context, cursor);
+            feature.applyCommands(cursor, commands);
+        }
     }
 
     Bundle collect(Cursor cursor, CaptureController controller) {

@@ -60,12 +60,6 @@
     "teamOwner": "0x18",
     "teamElapsed": "0x630",
     "teamDuration": "0x758",
-    "rootPlayer": "0x91c0",
-    "switchTimer": "0x1c4",
-    "regionState": "0x90",
-    "regionDictionary": "0x18",
-    "regionEntries": "0x28",
-    "regionCount": "0x40",
     "easyTouchRemote": "0x29",
     "easyTouchFingers": "0xb8",
     "stationaryTolerance": "0x30",
@@ -110,9 +104,6 @@
     "nativeObject": "0x10",
     "stringLength": "0x10",
     "stringData": "0x14",
-    "regionStride": "0x10",
-    "regionKey": "0x8",
-    "regionValue": "0xc",
     "mainInteePanel": "0x200",
     "pickupPanel": "0x28",
     "pickupRows": "0x40",
@@ -142,10 +133,7 @@
     "world": "FHCMIBMLCDE",
     "camera": "HHIKNMLNICD",
     "fadeBinding": "GMAMEKJGNGF",
-    "switchData": "JEEJEJFBFMK",
-    "player": "EHHKFENGJFD",
     "daily": "ANNKJBFJBDA",
-    "region": "LMNNHNPHDGN",
     "teamIterator": "NNGLJMEGOKN",
     "mainPage": "DBAMOOKHKNE",
     "cameraState": "PEGECPHAPNC",
@@ -527,115 +515,6 @@
       "name": "avatarFadeCombine",
       "rva": 196793044,
       "bytes": "008841bd019441bd08d445390020211e"
-    }
-  ],
-  "avatarSwitch": [
-    {
-      "name": "avatarSwitchCheck",
-      "rva": 193886884,
-      "bytes": "ff8303d1ea3300fde923076dfd7b08a9"
-    },
-    {
-      "name": "avatarSwitchFlag",
-      "rva": 193887568,
-      "bytes": "e0090036fa2005b0489747f9d8090036"
-    },
-    {
-      "name": "avatarSwitchCooldown",
-      "rva": 193887892,
-      "bytes": "09389252186969f85234a397181200b4"
-    },
-    {
-      "name": "avatarSwitchMessage",
-      "rva": 194999836,
-      "bytes": "fe0f1ef8f44f01a9d33105b068fa7039"
-    },
-    {
-      "name": "avatarSwitchRequest",
-      "rva": 269205624,
-      "bytes": "ff8302d1fd7b04a9fc6f05a9fa6706a9"
-    },
-    {
-      "name": "avatarSwitchRate",
-      "rva": 269206184,
-      "bytes": "81c641bd0040621e0038211e01ed45bd"
-    },
-    {
-      "name": "avatarSwitchReady",
-      "rva": 269419020,
-      "bytes": "ffc300d1fe0b00f9f44f02a9e8dd02f0"
-    },
-    {
-      "name": "avatarSwitchReadyLayout",
-      "rva": 269419140,
-      "bytes": "61c641bdf44f42a90040621e0038211e"
-    },
-    {
-      "name": "switchTraceUi",
-      "rva": 267113288,
-      "bytes": "ffc300d1fe7f01a9f44f02a9e8ed0290"
-    },
-    {
-      "name": "switchTraceData",
-      "rva": 269881968,
-      "bytes": "ffc301d1fd7b01a9fc6f02a9fa6703a9"
-    },
-    {
-      "name": "switchTraceCurrent",
-      "rva": 167566404,
-      "bytes": "fe0f1ff828e905f0e10300aa08f96e39"
-    },
-    {
-      "name": "switchTraceTarget",
-      "rva": 146042652,
-      "bytes": "fe0f1ff8688d06d0082d6d391f050071"
-    },
-    {
-      "name": "switchTraceSend",
-      "rva": 165199260,
-      "bytes": "ea0f1bfce923016dfe5f02a9f65703a9"
-    },
-    {
-      "name": "switchTraceToast",
-      "rva": 266096104,
-      "bytes": "fe57bea9f44f01a908f702d009fa0290"
-    },
-    {
-      "name": "switchTraceWarning",
-      "rva": 266161256,
-      "bytes": "fe0f1ff889f602d08af90290e803022a"
-    },
-    {
-      "name": "switchTraceInfo",
-      "rva": 266047152,
-      "bytes": "fe0f1ff868f702d069fa0290e40303aa"
-    },
-    {
-      "name": "switchTraceInput",
-      "rva": 269341396,
-      "bytes": "ff0301d1fe5f01a9f65702a9f44f03a9"
-    },
-    {
-      "name": "switchTraceResponse",
-      "rva": 269441528,
-      "bytes": "fe57bea9f44f01a9c8dd02d0e20301aa"
-    },
-    {
-      "name": "switchTraceCooldown",
-      "rva": 269349472,
-      "bytes": "e923bd6dfe5701a9f44f02a988de0290"
-    }
-  ],
-  "regionUnlock": [
-    {
-      "name": "regionUnlockSetLocal",
-      "rva": 269204172,
-      "bytes": "ff4302d1fe2b00f9f85f06a9f65707a9"
-    },
-    {
-      "name": "regionUnlockCacheSetter",
-      "rva": 267985160,
-      "bytes": "fe0f1df8f65701a9f44f02a908e802f0"
     }
   ],
   "pickup": [

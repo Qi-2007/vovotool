@@ -1,5 +1,9 @@
 #include "lsposed_native.hpp"
+#ifdef VOVOTOOL_INTERNAL
+#include "internal_profile.hpp"
+#else
 #include "profile.hpp"
+#endif
 #include "protocol.hpp"
 #include <jni.h>
 #include <cstdio>

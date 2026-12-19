@@ -109,7 +109,7 @@ public final class CaptureController {
             cursor.moveToFirst();
             enabled = config.flag("enabled");
             capture = config.flag("capture");
-            features.apply(activity, cursor);
+            features.apply(activity, cursor, config.reporting ? values : Bundle.EMPTY);
         }
     }
 

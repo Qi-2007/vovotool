@@ -76,10 +76,6 @@
 
 在 **管理 → 其他功能** 中开启扫码登录后，点击游戏账号弹窗左上角的「扫码登录」，使用手机原神或米游社扫描并确认。二维码过期后可点击刷新。若确认后无法登录，见[扫码登录排查](docs/qr-login.md)。
 
-### 实验功能
-
-程序有部分实验性功能，可能产生严重后果，仅限开发者学习、测试，请自行研究，禁止公开。
-
 ## 常见问题
 
 **为什么首页看不到游戏连接状态？**
@@ -118,7 +114,7 @@ python tools/setup_toolchain.py
 python tools/build.py
 ```
 
-构建产物位于 `dist/`。依赖和模块入口见 [Xposed 接口与依赖](docs/feature-modules.md#xposed-接口与依赖)。工具链与历史适配记录见[开发文档](docs/development-notes.md)。
+以上命令生成公开版 APK，保存在 `dist/`。源码选择和构建参数见[构建版本](docs/feature-modules.md#构建版本)，依赖和模块入口见 [Xposed 接口与依赖](docs/feature-modules.md#xposed-接口与依赖)。工具链与历史适配记录见[开发文档](docs/development-notes.md)。
 
 反馈问题时，请附上设备型号、Android 版本、原神版本、模块版本、复现步骤，以及相关截图或 LSPosed 日志。
 

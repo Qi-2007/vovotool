@@ -11,8 +11,8 @@ final class FeatureConfig {
             "portable_daily", "daily_key", "daily_meta", "qr_login", "portable_expedition", "expedition_key",
             "expedition_meta", "graphics_enabled", "render_resolution", "render_width", "render_height",
             "target_fps", "system_fps_unlock", "effect_enhance", "veg_percent", "render_path",
-            "skip_team_loading", "disable_character_fade", "no_avatar_switch_cd",
-            "developer_level", "pickup_mask", "pickup_list", "pickup_names",
+            "skip_team_loading", "disable_character_fade",
+            DeveloperMode.LEVEL_KEY, "pickup_mask", "pickup_list", "pickup_names",
             "skip_teleport_animation", "fov_enabled", "fov_value", "fov_preserve_aim", "disable_burst_anim",
             "disable_fog"};
     final SharedPreferences prefs;
@@ -22,6 +22,7 @@ final class FeatureConfig {
     FeatureConfig(SharedPreferences prefs, String game) {
         this.prefs = prefs;
         this.game = game;
+        put(DeveloperMode.LEVEL_KEY, Settings.developerLevel(prefs));
     }
 
     void put(String key, Object value) {

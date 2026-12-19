@@ -95,8 +95,8 @@ public final class ConfigProvider extends ContentProvider {
             return result;
         }
         if (Binder.getCallingUid() == 0 || Binder.getCallingUid() == Process.myUid()) {
-            if (("capture_render".equals(method) || "recalculate_look".equals(method)
-                    || "unlock_regions".equals(method)) && !Settings.reporting(Settings.preferences(getContext())))
+            if (("capture_render".equals(method) || "recalculate_look".equals(method))
+                    && !Settings.reporting(Settings.preferences(getContext())))
                 return Bundle.EMPTY;
             Bundle response = FEATURES.localCall(getContext(), method, arg, extras);
             if (response != null)

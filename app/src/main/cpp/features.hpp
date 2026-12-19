@@ -17,8 +17,6 @@
 #include "team_loading.hpp"
 #include "teleport_animation.hpp"
 #include "avatar_fade.hpp"
-#include "avatar_switch.hpp"
-#include "region_unlock.hpp"
 #include "auto_pickup.hpp"
 #include "pc_input.hpp"
 #include "focus_guard.hpp"
@@ -51,8 +49,6 @@ void installFeatures(P address) {
     installTeamLoading(address);
     installHandbookDaily(address);
     teleport::installHooks(address);
-    installAvatarSwitch(address);
-    installRegionUnlock(address);
 #ifdef VOVOTOOL_INTERNAL
     internal::install(address);
 #endif
@@ -69,7 +65,6 @@ void updateReadyFeatures(P b) {
     updateExpedition(b);
     updateDaily(b);
     updateHandbookClose(b);
-    updateRegionUnlock(b);
     updatePickup(b);
     heartbeat();
 #ifdef VOVOTOOL_INTERNAL

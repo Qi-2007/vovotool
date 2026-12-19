@@ -1,7 +1,6 @@
 #pragma once
 
 #include "auto_pickup.hpp"
-#include "region_unlock.hpp"
 #include "pc_input.hpp"
 #include "touch_look.hpp"
 #include "map_mouse.hpp"
@@ -19,7 +18,6 @@
 #include "photo.hpp"
 #include "look_sensitivity.hpp"
 #include "avatar_fade.hpp"
-#include "avatar_switch.hpp"
 #include "fov.hpp"
 #include "event_camera.hpp"
 #include "fog.hpp"

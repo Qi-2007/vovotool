@@ -16,7 +16,6 @@ public final class DeveloperModeTest {
         prompt(mode);check(mode.submit("0329")&&mode.level()==2,"correct code enables level two");
         check(new DeveloperMode(mode.level()).level()==2,"restored level");
         for(int level=0;level<=2;level++){
-            check(DeveloperMode.allowed(level,"unlock_regions")== (level==2),"region unlock requires level two");
             DeveloperMode five=new DeveloperMode(level);taps(five,5);check(five.level()==level,"five taps do not act immediately");
             check(five.finishTaps(1400)==(level==0?1:3),"five idle action");check(five.level()==(level==0?1:0),"five idle final level");
             DeveloperMode six=new DeveloperMode(level);taps(six,6);check(six.finishTaps(2000)==0&&six.level()==level,"sixth tap cancels five");
@@ -27,7 +26,7 @@ public final class DeveloperModeTest {
         DeveloperMode zeroEight=new DeveloperMode(0);taps(zeroEight,8);check(zeroEight.finishTaps(2000)==0,"overshooting initial five stays zero");
         DeveloperMode gap=new DeveloperMode(0);gap.tap(0);for(int i=0;i<4;i++)gap.tap(2000+i*100);check(gap.finishTaps(3300)==0,"long gap starts new sequence");gap.tap(2400);check(gap.finishTaps(3400)==1,"new fifth tap completes sequence");
         String[] portable={"portable_craft","portable_daily","portable_expedition"};
-        String[] other={"hide_uid","qr_login","skip_team_loading","no_avatar_switch_cd","auto_pickup","skip_teleport_animation"};
+        String[] other={"hide_uid","qr_login","skip_team_loading","auto_pickup","skip_teleport_animation"};
         for(int level=0;level<=2;level++){
             for(String key:portable)check(DeveloperMode.allowed(level,key)==(level>0),"portable gate "+key);
             for(String key:other)check(DeveloperMode.allowed(level,key)==(level>0),"other gate "+key);

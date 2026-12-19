@@ -72,7 +72,7 @@ public final class MainActivity extends Activity {
         updateAdapterText();
         LinearLayout reporting=card(featureUi.experimental);
         reportSwitch=featureUi.toggle(reporting,"运行状态上报",Settings.REPORT_ENABLED,false);
-        text(reporting,"开启后，游戏会唤起沃沃头后台并上报当前区服的运行状态。红圈解锁需要开启此选项。",14);
+        text(reporting,"开启后，游戏会唤起沃沃头后台并上报当前区服的运行状态。",14);
         features.build(featureUi);
         ui.styleTree(pages);
         updateDeveloperUi();

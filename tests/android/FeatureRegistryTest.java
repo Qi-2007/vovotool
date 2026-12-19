@@ -21,21 +21,22 @@ public final class FeatureRegistryTest {
             + "hide_uid focus_guard portable_craft craft_key craft_meta portable_daily daily_key daily_meta "
             + "qr_login portable_expedition expedition_key expedition_meta graphics_enabled render_resolution "
             + "render_width render_height target_fps system_fps_unlock effect_enhance veg_percent render_path "
-            + "render_capture look_refresh skip_team_loading disable_character_fade no_avatar_switch_cd "
-            + "developer_level region_unlock_token pickup_mask pickup_list pickup_names skip_teleport_animation "
+            + "render_capture look_refresh skip_team_loading disable_character_fade "
+            + "developer_level pickup_mask pickup_list pickup_names skip_teleport_animation "
             + "fov_enabled fov_value fov_preserve_aim disable_burst_anim disable_fog";
 
     private static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
     }
 
-    private static final class Prefs {
+    static final class Prefs {
         final Map<String, Object> values = new HashMap<>();
         SharedPreferences.OnSharedPreferenceChangeListener listener;
         final SharedPreferences prefs = (SharedPreferences) Proxy.newProxyInstance(
                 FeatureRegistryTest.class.getClassLoader(), new Class<?>[]{SharedPreferences.class},
                 (proxy, method, params) -> {
                     switch (method.getName()) {
+                        case "getAll": return new HashMap<>(values);
                         case "registerOnSharedPreferenceChangeListener":
                             listener = (SharedPreferences.OnSharedPreferenceChangeListener) params[0];
                             return null;
@@ -53,12 +54,13 @@ public final class FeatureRegistryTest {
         }
     }
 
-    private static void defaults(FeatureRegistry registry) {
+    private static void defaults(FeatureRegistry registry, boolean internal) {
         GameConfig config = registry.config(new Prefs().prefs, Settings.GAME);
         check(!config.needsBackend(), "default configuration requires no backend");
         try (MatrixCursor c = config.cursor(Bundle.EMPTY)) {
             check(c.moveToFirst() && c.getCount() == 1, "one configuration row");
             for (String key : COLUMNS.split(" ")) check(c.getColumnIndex(key) >= 0, "missing " + key);
+            if (!internal) check(c.getColumnCount() == COLUMNS.split(" ").length, "unexpected public configuration field");
             check(Feature.flag(c,"enabled") && Feature.flag(c,"capture"), "input defaults");
             check(!Feature.flag(c,"portable_daily") && !Feature.flag(c,"hide_uid"), "level gates");
             check(c.getFloat(c.getColumnIndexOrThrow("fov_value")) == 90f
@@ -74,7 +76,6 @@ public final class FeatureRegistryTest {
         Bundle runtime = new Bundle();
         runtime.putInt("proxy_port", 12345);
         runtime.putString("proxy_token", "test-endpoint");
-        runtime.putLong("region_unlock_token", 17L);
         runtime.putLong("look_refresh", 18L);
         runtime.putLong("render_capture", 19L);
         for (int level = 0; level <= 2; level++) {
@@ -108,7 +109,7 @@ public final class FeatureRegistryTest {
                     check(c.getInt(c.getColumnIndexOrThrow("proxy_port")) == (touchpad ? 12345 : 0)
                             && c.getString(c.getColumnIndexOrThrow("proxy_token")).equals(touchpad ? "test-endpoint" : ""),
                             "touchpad gate " + label);
-                    for (String key : new String[]{"region_unlock_token", "look_refresh", "render_capture"}) {
+                    for (String key : new String[]{"look_refresh", "render_capture"}) {
                         check(c.getLong(c.getColumnIndexOrThrow(key)) == (reporting ? runtime.getLong(key) : 0L),
                                 key + " gate " + label);
                     }
@@ -211,7 +212,7 @@ public final class FeatureRegistryTest {
 
     public static void main(String[] args) throws JSONException {
         FeatureRegistry registry = new FeatureRegistry();
-        defaults(registry);
+        defaults(registry, args.length > 0 && "internal".equals(args[0]));
         backendSwitches(registry);
         serviceSync(registry);
         remoteUpdates(registry);

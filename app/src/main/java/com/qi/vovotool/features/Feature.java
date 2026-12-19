@@ -25,6 +25,8 @@ abstract class Feature {
     void accept(Bundle report) {}
     void clear() {}
     void commands(android.content.SharedPreferences prefs, Bundle result) {}
+    // A disabled channel supplies an empty bundle so a feature can cancel pending requests.
+    void applyCommands(Cursor config, Bundle commands) {}
     void beforeReport(Cursor c) {}
     void poll(Cursor c, Bundle report, CaptureController controller) {}
 
