@@ -37,7 +37,7 @@ final class AutoPickupFeature extends Feature {
         pickupCategories = ui.button(layout, "", v -> choosePickupCategories());
         pickupList = ui.button(layout, "", v -> choosePickupList());
         ui.text(layout, "仅拾取主界面列表中能识别的物品。游戏文字需设为简体中文。", 14);
-        pickupState = ui.text(layout, "", 14);
+        pickupState = ui.reportStatus(layout);
         updatePickupButtons();
     }
 
@@ -191,7 +191,7 @@ final class AutoPickupFeature extends Feature {
             pickupDialog.dismiss();
     }
 
-    // Configuration is polled once a second. Only rebuild the native set on a change.
+    // Avoid rebuilding the native set for unrelated settings changes.
     private static int previousMask, previousList;
     private static String previousNames = "";
     private static synchronized void applyPickup(Cursor c) {

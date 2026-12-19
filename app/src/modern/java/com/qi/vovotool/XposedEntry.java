@@ -15,7 +15,11 @@ public final class XposedEntry extends XposedModule implements HookBridge.Backen
 
     @Override public void onPackageReady(PackageReadyParam param) {
         if (!param.isFirstPackage()) return;
-        ModuleHooks.load(this, param.getPackageName(), processName, param.getClassLoader());
+        ModuleHooks.load(this, param.getPackageName(), processName, param.getClassLoader(), group -> {
+            if ((getFrameworkProperties() & XposedInterface.PROP_CAP_REMOTE) == 0)
+                throw new UnsupportedOperationException("Framework lacks remote preferences");
+            return getRemotePreferences(group);
+        });
     }
 
     @Override public void register(Method method, HookBridge.Callback callback) {

@@ -25,6 +25,8 @@ def describe(data):
         print(index,'draws',p['draws'],'depth',sum(r['calls'] for r in geo),'area',p['area'],'attachments',[image(i) for i in p['attachments']],'vp',dims.most_common(3),'landscape inputs',sorted(set(source)))
 if __name__=='__main__':
     out=Path(sys.argv[1]);response=call('capture_render');print(response.strip())
+    if 'token=' not in response:
+        raise RuntimeError('请先在沃沃头选择当前区服，并在开发者模式的「实验功能」中开启「运行状态上报」')
     token=int(response.split('token=',1)[1].split('}',1)[0])
     deadline=time.monotonic()+25
     while time.monotonic()<deadline:

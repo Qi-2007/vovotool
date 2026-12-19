@@ -20,7 +20,7 @@ final class TeamLoadingFeature extends Feature {
         LinearLayout layout = ui.card(ui.other);
         ui.toggle(layout, "取消打开队伍配置的读条", "skip_team_loading", true);
         ui.text(layout, "仅在页面就绪后跳过读条，保留游戏原本的开启限制。", 14);
-        teamLoadingState = ui.text(layout, "队伍读条功能等待游戏连接", 14);
+        teamLoadingState = ui.reportStatus(layout);
     }
 
     @Override

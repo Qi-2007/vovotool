@@ -12,8 +12,8 @@ final class RenderProbeFeature extends Feature {
     private String lastSent = "{}";
 
     @Override
-    void write(FeatureConfig config) {
-        config.put("render_capture", config.selected ? renderCaptureToken : 0L);
+    void commands(android.content.SharedPreferences prefs, Bundle result) {
+        result.putLong("render_capture", renderCaptureToken);
     }
 
     @Override

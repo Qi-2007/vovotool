@@ -19,7 +19,7 @@ final class AvatarFadeFeature extends Feature {
     void build(FeatureUi ui) {
         LinearLayout layout = ui.card(ui.graphics);
         ui.toggle(layout, "反角色虚化", "disable_character_fade", true);
-        avatarFadeState = ui.text(layout, "反角色虚化等待游戏连接", 14);
+        avatarFadeState = ui.reportStatus(layout);
     }
 
     @Override

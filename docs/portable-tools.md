@@ -10,7 +10,7 @@
 
 ## 快捷键的共同约束
 
-[录制器](../app/src/main/java/com/qi/vovotool/features/ShortcutRecorder.java) 支持普通按键及 Ctrl、Alt、Shift、Meta 组合。Esc 或返回键取消录制。与已有组合冲突时保留原配置，继续等待输入。轮询通常在约 1 秒后读到新配置。
+[录制器](../app/src/main/java/com/qi/vovotool/features/ShortcutRecorder.java) 支持普通按键及 Ctrl、Alt、Shift、Meta 组合。Esc 或返回键取消录制。与已有组合冲突时保留原配置，继续等待输入。保存后，游戏收到框架通知即可更新快捷键。下文的诊断字段需开启[运行状态上报](development-notes.md#后台通信与诊断)才能查看。
 
 快捷键需要游戏有焦点、PC 输入已应用且大世界主页面可操作。输入框或菜单中的按键不应在回到大世界后补执行。按住只处理一次，已排队超过 1.5 秒的请求会过期。
 

@@ -19,7 +19,7 @@ final class FogFeature extends Feature {
         ui.text(layout, "去雾", 22);
         ui.toggle(layout, "禁用场景雾（去雾）", "disable_fog", false);
         ui.text(layout, "清除环境雾设置，可能影响天气与远景层次。", 14);
-        status = ui.text(layout, "去雾等待游戏连接", 14);
+        status = ui.reportStatus(layout);
     }
 
     @Override

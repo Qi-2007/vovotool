@@ -13,6 +13,7 @@ abstract class Feature {
     }
 
     void build(FeatureUi ui) {}
+    void resume() {}
     void refresh(boolean fresh) {}
     void pause() {}
     void write(FeatureConfig config) {}
@@ -23,6 +24,7 @@ abstract class Feature {
     }
     void accept(Bundle report) {}
     void clear() {}
+    void commands(android.content.SharedPreferences prefs, Bundle result) {}
     void beforeReport(Cursor c) {}
     void poll(Cursor c, Bundle report, CaptureController controller) {}
 

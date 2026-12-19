@@ -17,6 +17,7 @@ import java.net.InetAddress;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.security.SecureRandom;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -26,6 +27,13 @@ public final class RootProxyService extends Service {
     static volatile int port;
     static volatile String token="";
     static volatile String status="未启动";
+    private static final CopyOnWriteArraySet<Runnable> statusListeners=new CopyOnWriteArraySet<>();
+    static void addStatusListener(Runnable listener){statusListeners.add(listener);}
+    static void removeStatusListener(Runnable listener){statusListeners.remove(listener);}
+    private static void setStatus(String value){
+        status=value;
+        for(Runnable listener:statusListeners)listener.run();
+    }
     private final AtomicBoolean starting=new AtomicBoolean();
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile java.lang.Process process;
@@ -38,21 +46,24 @@ public final class RootProxyService extends Service {
         return Settings.preferencesFor(context,Settings.GAME).getBoolean(Settings.TOUCHPAD_COMPAT,false)
             || Settings.preferencesFor(context,Settings.GAME_OS).getBoolean(Settings.TOUCHPAD_COMPAT,false);
     }
-    // Called when the game reads configuration, and immediately when its saved switch changes.
-    static synchronized void reconcile(Context context){
+    // Called by the settings screen or an opted-in game's touchpad connection.
+    // Return false only when Android rejected a service start. A visible activity can retry.
+    static synchronized boolean reconcile(Context context){
         if(!needed(context)){
             nextStartAttempt=0;
             if(instance!=null)context.stopService(new Intent(context,RootProxyService.class));
-            return;
+            return true;
         }
         RootProxyService service=instance;
-        if(service!=null&&!service.stopped){service.ensureHelper();return;}
-        long now=SystemClock.elapsedRealtime();if(now<nextStartAttempt)return;
+        if(service!=null&&!service.stopped){service.ensureHelper();return true;}
+        long now=SystemClock.elapsedRealtime();
+        if(now<nextStartAttempt && !(context instanceof android.app.Activity))return true;
         nextStartAttempt=now+5000;
-        try{context.startForegroundService(new Intent(context,RootProxyService.class));}
+        try{context.startForegroundService(new Intent(context,RootProxyService.class));return true;}
         catch(RuntimeException error){
-            nextStartAttempt=now+3000;status="等待游戏连接后重试启动";
+            nextStartAttempt=now+3000;setStatus("启动已延迟，等待重试");
             android.util.Log.w("vovotool","Touchpad compatibility start deferred",error);
+            return false;
         }
     }
     @Override public void onCreate(){
@@ -75,7 +86,7 @@ public final class RootProxyService extends Service {
             StringBuilder generated=new StringBuilder();byte[] random=new byte[16];new SecureRandom().nextBytes(random);
             for(byte value:random)generated.append(String.format(java.util.Locale.ROOT,"%02x",value&255));
             String secret=generated.toString();
-            status="等待 root 授权或辅助进程启动";
+            setStatus("等待 root 授权或辅助进程启动");
             try {
                 String binary=getApplicationInfo().nativeLibraryDir+"/libtouchpad_proxy.so";
                 String command="'"+binary.replace("'","'\\''")+"' --token "+secret;
@@ -85,13 +96,13 @@ public final class RootProxyService extends Service {
                     while((line=reader.readLine())!=null){
                         if(line.startsWith("READY ")){
                             int number=Integer.parseInt(line.substring(6).trim());
-                            if(number>0&&number<=65535){token=secret;port=number;if(stopped){stopProxy();break;}status="已就绪，等待游戏输入";}
-                        }else if(!line.trim().isEmpty())status=line.length()>160?line.substring(0,160):line;
+                            if(number>0&&number<=65535){token=secret;port=number;if(stopped){stopProxy();break;}setStatus("已就绪");}
+                        }else if(!line.trim().isEmpty())setStatus(line.length()>160?line.substring(0,160):line);
                     }
                 }
                 child.waitFor();
-                if(!stopped && port!=0)status="待游戏重新连接";
-            }catch(Exception e){if(!stopped)status="启动失败："+e.getClass().getSimpleName();}
+                if(!stopped && port!=0)setStatus("辅助进程已退出，等待重试");
+            }catch(Exception e){if(!stopped)setStatus("启动失败："+e.getClass().getSimpleName());}
             finally{port=0;token="";process=null;starting.set(false);}
         });
     }
@@ -107,7 +118,7 @@ public final class RootProxyService extends Service {
     }
     @Override public void onDestroy(){
         stopped=true;stopProxy();if(process!=null)process.destroy();worker.shutdownNow();
-        if(instance==this)instance=null;status="已停止";super.onDestroy();
+        if(instance==this)instance=null;setStatus("已停止");super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent){return null;}
 }

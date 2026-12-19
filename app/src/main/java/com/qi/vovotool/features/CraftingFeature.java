@@ -21,7 +21,7 @@ final class CraftingFeature extends ShortcutFeature {
         ui.toggle(layout, "随身合成台", "portable_craft", true);
         ui.shortcuts.add(ui, layout, "craft");
         ui.text(layout, "支持普通按键及Shift 组合键。在大世界可操作状态下打开合成台页面。", 14);
-        craftState = ui.text(layout, "随身合成台已就绪", 14);
+        craftState = ui.reportStatus(layout);
     }
 
     @Override

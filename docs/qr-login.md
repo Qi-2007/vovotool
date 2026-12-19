@@ -2,7 +2,7 @@
 
 [使用说明](../README.md#扫码登录仅国服)面向用户。本文用于区分入口、二维码显示、手机确认、游戏账号验证和再次登录的问题。
 
-扫码入口只在国服显示。国际服仍使用游戏自带的 HoYoverse 登录。切换区服后，先确认首页所选区服、对应的功能等级和开关。界面由 [QrLoginFeature](../app/src/main/java/com/qi/vovotool/features/QrLoginFeature.java) 管理，会话状态由 [QrLoginBridge](../app/src/main/java/com/qi/vovotool/QrLoginBridge.java) 上报。
+扫码入口只在国服显示。国际服仍使用游戏自带的 HoYoverse 登录。切换区服后，先确认首页所选区服、对应的功能等级和开关。界面由 [QrLoginFeature](../app/src/main/java/com/qi/vovotool/features/QrLoginFeature.java) 管理。[QrLoginBridge](../app/src/main/java/com/qi/vovotool/QrLoginBridge.java) 从框架读取扫码开关，无需唤起沃沃头。只有手动开启[运行状态上报](development-notes.md#后台通信与诊断)后，沃沃头才能收到会话状态。
 
 ## 判读状态
 

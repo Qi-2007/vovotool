@@ -20,7 +20,7 @@ final class EventCameraFeature extends Feature {
         ui.text(layout, "大招动画镜头", 22);
         ui.toggle(layout, "禁用大招动画镜头（EventCamera）", "disable_burst_anim", false);
         ui.text(layout, "拦截大招特写等 EventCamera 镜头事件；角色动作与部分特效仍会播放。", 14);
-        status = ui.text(layout, "大招动画镜头等待游戏连接", 14);
+        status = ui.reportStatus(layout);
     }
 
     @Override

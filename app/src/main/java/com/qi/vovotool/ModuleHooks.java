@@ -3,28 +3,36 @@ package com.qi.vovotool;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import java.lang.reflect.Method;
+import java.util.function.Function;
 
-/** Shared initialization for the two mutually exclusive module entry points. */
+/** Install only in the game main process and the optional HyperOS scope. */
 final class ModuleHooks {
     private static boolean registered;
     private static boolean installed;
 
     private ModuleHooks() {}
 
-    static synchronized void load(HookBridge.Backend backend, String pkg, String process, ClassLoader loader) {
+    static synchronized void load(HookBridge.Backend backend, String pkg, String process, ClassLoader loader,
+            Function<String, SharedPreferences> preferences) {
         boolean powerKeeper = SystemFpsUnlock.OWNER.equals(pkg);
         if (registered || (!powerKeeper && (!Settings.isGame(pkg) || !pkg.equals(process)))) return;
         HookBridge.bind(backend);
         try {
             if (powerKeeper) {
-                if (HyperOs.detected()) SystemFpsUnlock.install(loader);
+                if (HyperOs.detected()) {
+                    RemoteSettings.bind(Settings.GAME, preferences);
+                    RemoteSettings.bind(Settings.GAME_OS, preferences);
+                    SystemFpsUnlock.install(loader);
+                }
                 else HookBridge.log("vovotool: system frame rate hook skipped on non-HyperOS");
             } else {
+                RemoteSettings.bind(pkg, preferences);
                 HookBridge.hook(Application.class.getDeclaredMethod("attach", Context.class),
                         HookBridge.after(call -> {
                             if (!call.hasThrowable()) attach(pkg, (Context) call.args[0]);

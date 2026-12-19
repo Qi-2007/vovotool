@@ -22,7 +22,7 @@ final class ExpeditionFeature extends ShortcutFeature {
         ui.toggle(layout, "随身探索派遣", "portable_expedition", true);
         ui.shortcuts.add(ui, layout, "expedition");
         ui.text(layout, "支持普通按键及Shift 组合键。在大世界可操作状态下打开原生探索派遣界面。", 14);
-        expeditionState = ui.text(layout, "探索派遣等待游戏连接", 14);
+        expeditionState = ui.reportStatus(layout);
     }
 
     @Override

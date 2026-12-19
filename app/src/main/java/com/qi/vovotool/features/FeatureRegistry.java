@@ -3,7 +3,6 @@ package com.qi.vovotool;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.database.MatrixCursor;
 import android.os.Bundle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -16,6 +15,7 @@ final class FeatureRegistry {
     private final Map<String, FeatureState> states = new LinkedHashMap<>();
     final List<ShortcutFeature> shortcuts = new ArrayList<>();
 
+    final DailyClaimFeature daily = new DailyClaimFeature();
     final FocusGuardFeature focus = new FocusGuardFeature();
     final PointerCaptureFeature pointer = new PointerCaptureFeature();
 
@@ -25,7 +25,7 @@ final class FeatureRegistry {
         register(new UidVisibilityFeature());
         register(new QrLoginFeature());
         register(new CraftingFeature());
-        register(new DailyClaimFeature());
+        register(daily);
         register(new ExpeditionFeature());
         register(new TeamLoadingFeature());
         register(new TeleportAnimationFeature());
@@ -66,6 +66,10 @@ final class FeatureRegistry {
         for (Feature feature : features) feature.build(ui);
     }
 
+    void resume() {
+        for (Feature feature : features) feature.resume();
+    }
+
     void refresh(boolean fresh) {
         for (Feature feature : features) feature.refresh(fresh);
     }
@@ -74,32 +78,36 @@ final class FeatureRegistry {
         for (Feature feature : features) feature.pause();
     }
 
-    MatrixCursor config(SharedPreferences prefs, String game, boolean selected) {
-        FeatureConfig row = new FeatureConfig(prefs, game, selected);
+    GameConfig config(SharedPreferences prefs, String game) {
+        FeatureConfig row = new FeatureConfig(prefs, game);
         for (Feature feature : features) feature.write(row);
-        return row.cursor();
+        return row.snapshot();
     }
 
-    /** Use the same feature callbacks as the controller, even before an Activity exists. */
+    void commands(SharedPreferences prefs, Bundle result) {
+        for (Feature feature : features) feature.commands(prefs, result);
+    }
+
     static void loadInitial(Context context) {
-        try (Cursor cursor = context.getContentResolver().query(Settings.URI, null, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst())
-                new FeatureRegistry().apply(context, cursor);
-            else
-                Settings.requestConfigurationWakeup(context);
-        } catch (Exception error) {
-            Settings.requestConfigurationWakeup(context);
-            android.util.Log.w("vovotool", "Startup configuration unavailable; will retry on game resume", error);
+        GameConfig config = RemoteSettings.get(context.getPackageName());
+        if (config == null) {
+            android.util.Log.w("vovotool", "No remote configuration yet. Open the module to sync settings.");
+            return;
+        }
+        try (Cursor cursor = config.cursor(Bundle.EMPTY)) {
+            if (cursor.moveToFirst()) new FeatureRegistry().apply(context, cursor);
+        } catch (RuntimeException error) {
+            android.util.Log.w("vovotool", "Unable to apply initial settings", error);
         }
     }
 
     void apply(Context context, Cursor cursor) {
+        for (ShortcutFeature shortcut : shortcuts) shortcut.readShortcut(cursor);
         for (Feature feature : features) feature.apply(context, cursor);
     }
 
     Bundle collect(Cursor cursor, CaptureController controller) {
         Bundle report = new Bundle();
-        for (ShortcutFeature shortcut : shortcuts) shortcut.readShortcut(cursor);
         for (Feature feature : features) feature.beforeReport(cursor);
         for (FeatureState state : states.values()) state.collect(report);
         for (Feature feature : features) feature.poll(cursor, report, controller);

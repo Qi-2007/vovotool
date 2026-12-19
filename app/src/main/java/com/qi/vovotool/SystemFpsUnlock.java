@@ -1,8 +1,6 @@
 package com.qi.vovotool;
 
 import android.content.Context;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 
@@ -14,7 +12,6 @@ import android.os.SystemClock;
  */
 final class SystemFpsUnlock {
     static final String OWNER = "com.miui.powerkeeper";
-    private static final String CONFIG = "content://com.qi.vovotool.config/" + ConfigProvider.SYSTEM_FPS_PATH;
     private static final String DISPLAY_FRAME_SETTING = "com.miui.powerkeeper.statemachine.DisplayFrameSetting";
     private static final long CACHE_MS = 3000;
     private static final long REPORT_MS = 5000;
@@ -22,7 +19,6 @@ final class SystemFpsUnlock {
     private static volatile int cachedTarget;
     private static int lastApplied = -1;
     private static int lastRequested;
-    private static boolean errorLogged;
     private static volatile int installed;
     private static volatile int errorCount;
     private static int[] lastReported = new int[0];
@@ -103,7 +99,8 @@ final class SystemFpsUnlock {
     }
 
     /** 0 means "leave the system policy alone"; otherwise a display rate above 60. */
-    private static String cachedGame;
+    private static volatile String cachedGame;
+    private static GameConfig cachedConfig;
     private static synchronized int target(String game) {
         if(!game.equals(cachedGame)){
             cachedGame=game;
@@ -113,32 +110,15 @@ final class SystemFpsUnlock {
             lastReported=new int[0];
         }
         long now = SystemClock.elapsedRealtime();
-        if (lastRead != 0 && now - lastRead < CACHE_MS) return cachedTarget;
+        GameConfig config = RemoteSettings.get(game);
+        if (config == cachedConfig && lastRead != 0 && now - lastRead < CACHE_MS) return cachedTarget;
         lastRead = now;
+        cachedConfig = config;
         int result = 0;
-        Context context = context();
-        if (context != null) {
-            Cursor cursor = null;
-            try {
-                cursor = context.getContentResolver().query(Uri.parse(CONFIG).buildUpon().appendQueryParameter("game",game).build(), null, null, null, null);
-                if (cursor != null && cursor.moveToFirst()) {
-                    int active = cursor.getInt(cursor.getColumnIndexOrThrow("active"));
-                    int fps = cursor.getInt(cursor.getColumnIndexOrThrow("target_fps"));
-                    if (active != 0) {
-                        result = SystemFpsPolicy.resolve(fps, HyperOs.panelMaxHz(context));
-                    }
-                    errorLogged = false;
-                }
-            } catch (Throwable error) {
-                // The provider may not be reachable yet (module app starting); retry on the next call.
-                if (!errorLogged) {
-                    errorLogged = true;
-                    HookBridge.log("vovotool: system fps configuration unavailable");
-                    HookBridge.log(error);
-                }
-            } finally {
-                if (cursor != null) try { cursor.close(); } catch (Throwable ignored) {}
-            }
+        if (config != null && config.flag("graphics_enabled") && config.flag("system_fps_unlock")) {
+            Context context = context();
+            if (context != null)
+                result = SystemFpsPolicy.resolve(config.number("target_fps"), HyperOs.panelMaxHz(context));
         }
         cachedTarget = result;
         report(result);
@@ -170,7 +150,10 @@ final class SystemFpsUnlock {
     }
 
     /** Published to the module UI as {installed, applied, lastRequested, errors}. */
-    private static void report(int applied) {
+    private static synchronized void report(int applied) {
+        String game = cachedGame;
+        GameConfig config = RemoteSettings.get(game);
+        if (config == null || !config.reporting) return;
         Context context = context();
         if (context == null) return;
         int[] state = {installed, applied, lastRequested, errorCount};
@@ -181,7 +164,7 @@ final class SystemFpsUnlock {
         try {
             Bundle extras = new Bundle();
             extras.putIntArray("systemFpsState", state);
-            context.getContentResolver().call(Uri.parse(CONFIG), "report_system_fps", cachedGame, extras);
+            context.getContentResolver().call(Settings.URI, "report_system_fps", game, extras);
         } catch (Throwable ignored) {
         }
     }

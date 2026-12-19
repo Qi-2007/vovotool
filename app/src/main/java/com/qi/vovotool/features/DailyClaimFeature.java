@@ -29,7 +29,7 @@ final class DailyClaimFeature extends ShortcutFeature {
                 + "导航。",
                 14);
         ui.text(layout, "触屏可直接使用。启用原生键鼠后，也可在大世界按快捷键领取。", 14);
-        dailyState = ui.text(layout, "日委领取等待游戏连接", 14);
+        dailyState = ui.reportStatus(layout);
     }
 
     @Override
@@ -85,9 +85,8 @@ final class DailyClaimFeature extends ShortcutFeature {
         NativeBridge.configureDaily(flag(c, "portable_daily"));
     }
 
-    @Override
-    void poll(Cursor c, Bundle report, CaptureController controller) {
-        showDailyNotice(report.getIntArray(DAILY_STATE.key), controller);
+    void notifyLocally(Bundle report, CaptureController controller) {
+        showDailyNotice(report == null ? NativeBridge.dailyState() : report.getIntArray(DAILY_STATE.key), controller);
     }
 
     private void showDailyNotice(int[] value, CaptureController controller) {

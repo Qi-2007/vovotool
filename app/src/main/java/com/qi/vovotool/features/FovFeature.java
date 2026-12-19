@@ -44,7 +44,7 @@ final class FovFeature extends Feature {
                 c, parent, "保留瞄准/近景镜头（原视场角 ≤30° 不修改）", p.getBoolean(FOV_PRESERVE_AIM, true));
         preserveAim.setOnCheckedChangeListener(
                 (v, checked) -> p.edit().putBoolean(FOV_PRESERVE_AIM, checked).apply());
-        label(c, parent, "同时作用于游戏主镜头与脚本镜头，保存后约 1 秒生效。", 14);
+        label(c, parent, "同时作用于游戏主镜头与脚本镜头，保存后无需重启游戏。", 14);
         Button save = new Button(c);
         save.setText("保存目标视场角");
         parent.addView(save);
@@ -65,7 +65,7 @@ final class FovFeature extends Feature {
                 Toast.makeText(c, "请输入有效的视场角度数", Toast.LENGTH_SHORT).show();
             }
         });
-        fovState = label(c, parent, "视场角修改等待游戏连接", 14);
+        fovState = ui.reportStatus(parent);
     }
 
     @Override

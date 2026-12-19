@@ -15,19 +15,24 @@ public final class CaptureController {
     private final Activity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread thread = new HandlerThread("vovotoolConfig");
-    private Handler background;
+    private final Handler background;
+    private final String game;
+    private GameConfig applied;
+    private Bundle runtime = Bundle.EMPTY;
     private volatile boolean stopped;
-    private volatile boolean enabled = true, capture = true;
+    private volatile boolean enabled, capture;
     private final FeatureRegistry features = new FeatureRegistry();
     private final KeyboardFeature keyboard;
 
     private CaptureController(Activity activity) {
         this.activity = activity;
+        game = activity.getPackageName();
         keyboard = new KeyboardFeature(activity);
         features.focus.start(activity);
         thread.start();
         background = new Handler(thread.getLooper());
-        background.post(configLoop);
+        RemoteSettings.listen(game, this::refresh);
+        refresh();
         main.post(captureLoop);
     }
     public static synchronized void connect(Activity activity) {
@@ -47,6 +52,7 @@ public final class CaptureController {
     }
     private void stop() {
         stopped = true;
+        RemoteSettings.listen(game, null);
         main.removeCallbacksAndMessages(null);
         background.removeCallbacksAndMessages(null);
         keyboard.leftAlt.clear();
@@ -54,28 +60,90 @@ public final class CaptureController {
         NativeBridge.setCaptureState(false, false);
         thread.quitSafely();
     }
-    private final Runnable configLoop = new Runnable() {
-        public void run() {
-            if (stopped)
-                return;
-            try (Cursor c = activity.getContentResolver().query(Settings.URI, null, null, null, null)) {
-                if (c == null || !c.moveToFirst())
-                    throw new IllegalStateException("Module configuration provider unavailable");
-                enabled = Feature.flag(c, "enabled");
-                capture = Feature.flag(c, "capture");
-                features.apply(activity, c);
-                Bundle report = features.collect(c, CaptureController.this);
-                activity.getContentResolver().call(Settings.URI, "report", null, report);
-            } catch (Exception e) {
-                main.post(() -> {
-                    if (!stopped)
-                        Settings.requestConfigurationWakeup(activity);
-                });
-                Log.w("vovotool", "Module configuration unavailable", e);
-            }
-            background.postDelayed(this, 1000);
+    private final Runnable tick = this::update;
+
+    private void refresh() {
+        if (stopped) return;
+        background.removeCallbacks(tick);
+        background.post(tick);
+    }
+
+    private void update() {
+        if (stopped) return;
+        background.removeCallbacks(tick);
+        GameConfig config = RemoteSettings.get(game);
+        if (config == null) {
+            if (applied != null && applied.touchpad) apply(applied, Bundle.EMPTY);
+            applied = null;
+            runtime = Bundle.EMPTY;
+            return;
         }
-    };
+        boolean daily = config.flag("portable_daily");
+        try {
+            if (config != applied) {
+                if (applied == null || applied.touchpad != config.touchpad || applied.reporting != config.reporting)
+                    runtime = Bundle.EMPTY;
+                apply(config, runtime);
+                applied = config;
+            }
+            Bundle report = null;
+            if (config.reporting) {
+                try (Cursor cursor = config.cursor(runtime)) {
+                    cursor.moveToFirst();
+                    report = features.collect(cursor, this);
+                }
+            }
+            if (daily) features.daily.notifyLocally(report, this);
+            if (config.needsBackend() && !stopped && config == RemoteSettings.get(game))
+                exchange(config, report);
+        } catch (RuntimeException error) {
+            Log.w("vovotool", "Unable to apply game settings", error);
+        }
+        // Local reward notices need a timer too, but never require a provider connection.
+        if (!stopped && config == RemoteSettings.get(game) && (config.needsBackend() || daily))
+            background.postDelayed(tick, 1000);
+    }
+
+    private void apply(GameConfig config, Bundle values) {
+        try (Cursor cursor = config.cursor(values)) {
+            cursor.moveToFirst();
+            enabled = config.flag("enabled");
+            capture = config.flag("capture");
+            features.apply(activity, cursor);
+        }
+    }
+
+    private void exchange(GameConfig config, Bundle report) {
+        Bundle next;
+        boolean deferred;
+        try {
+            next = config.exchange((arg, data) ->
+                    activity.getContentResolver().call(Settings.URI, "exchange", arg, data), report);
+            if (next == null) throw new IllegalStateException("Runtime provider unavailable");
+            deferred = config.touchpad && next.getBoolean("start_deferred");
+        } catch (RuntimeException error) {
+            Log.w("vovotool", "Optional runtime connection unavailable", error);
+            deferred = true;
+            next = Bundle.EMPTY;
+        }
+        if (deferred) {
+            main.post(() -> {
+                if (!stopped && config == RemoteSettings.get(game)) Settings.requestConfigurationWakeup(activity);
+            });
+        }
+        if (stopped || config != RemoteSettings.get(game)) return;
+        if (!sameRuntime(runtime, next)) {
+            apply(config, next);
+            runtime = next;
+        }
+    }
+
+    private static boolean sameRuntime(Bundle previous, Bundle next) {
+        if (previous.size() != next.size()) return false;
+        for (String key : previous.keySet())
+            if (!java.util.Objects.equals(previous.get(key), next.get(key))) return false;
+        return true;
+    }
     void notice(String message) {
         main.post(() -> {
             if (!stopped && activity.hasWindowFocus())

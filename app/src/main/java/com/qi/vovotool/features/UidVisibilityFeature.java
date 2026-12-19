@@ -18,7 +18,7 @@ final class UidVisibilityFeature extends Feature {
     void build(FeatureUi ui) {
         LinearLayout layout = ui.card(ui.other);
         ui.toggle(layout, "隐藏 UID（右下角及派蒙菜单）", "hide_uid", true);
-        uidState = ui.text(layout, "等待 UID 显示组件", 14);
+        uidState = ui.reportStatus(layout);
     }
 
     @Override

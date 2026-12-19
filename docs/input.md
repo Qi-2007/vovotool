@@ -14,7 +14,7 @@
 
 ## 读取输入状态
 
-[CaptureController](../app/src/main/java/com/qi/vovotool/CaptureController.java) 维护配置轮询和活动生命周期。事件分别交给 `KeyboardFeature`、`PointerCaptureFeature` 和 `FocusGuardFeature`。下表下标从 0 开始，字段顺序见 [JNI 定义](../app/src/main/cpp/jni/pc_input.hpp)。
+[CaptureController](../app/src/main/java/com/qi/vovotool/CaptureController.java) 监听配置变更并处理活动生命周期。事件分别交给 `KeyboardFeature`、`PointerCaptureFeature` 和 `FocusGuardFeature`。要读取诊断字段，请先开启[运行状态上报](development-notes.md#后台通信与诊断)。下表下标从 0 开始，字段顺序见 [JNI 定义](../app/src/main/cpp/jni/pc_input.hpp)。
 
 | `state` 下标 | 含义 |
 | --- | --- |

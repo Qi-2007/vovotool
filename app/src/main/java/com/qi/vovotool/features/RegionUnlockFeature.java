@@ -26,7 +26,7 @@ final class RegionUnlockFeature extends Feature {
     void build(FeatureUi ui) {
         MainActivity activity = ui.activity;
         prefs = ui.prefs;
-        LinearLayout layout = ui.card(ui.experimental);
+        LinearLayout layout = ui.reportOnly(ui.card(ui.experimental));
         ui.text(layout, "红圈解锁", 22);
         ui.text(layout, "解除新手限制（47）、大世界限制（48）及至冬区域限制（7058）。", 14);
         regionUnlockButton = ui.button(layout, "解锁红圈", v -> {
@@ -95,19 +95,16 @@ final class RegionUnlockFeature extends Feature {
 
     @Override
     void write(FeatureConfig config) {
-        SharedPreferences p = config.prefs;
-        boolean selected = config.selected;
-        if (selected
-                && (!DeveloperMode.allowed(Settings.developerLevel(p), "unlock_regions")
-                        || !p.getBoolean("enabled", true)))
-            regionUnlockToken = 0;
+        config.put("developer_level", Settings.developerLevel(config.prefs));
+    }
+
+    @Override
+    void commands(SharedPreferences prefs, Bundle result) {
+        if (!DeveloperMode.allowed(Settings.developerLevel(prefs), "unlock_regions")
+                || !prefs.getBoolean("enabled", true)) regionUnlockToken = 0;
         long token = regionUnlockToken;
-        config.put("developer_level", Settings.developerLevel(p));
-        config.put("region_unlock_token",
-                selected && DeveloperMode.allowed(Settings.developerLevel(p), "unlock_regions")
-                                && SystemClock.elapsedRealtime() - token < 60000
-                        ? token
-                        : 0L);
+        if (token != 0 && SystemClock.elapsedRealtime() - token < 60000)
+            result.putLong("region_unlock_token", token);
     }
 
     @Override
@@ -129,7 +126,7 @@ final class RegionUnlockFeature extends Feature {
         if ("unlock_regions".equals(method)) {
             SharedPreferences p = Settings.preferences(context);
             Bundle result = new Bundle();
-            boolean allowed = DeveloperMode.allowed(Settings.developerLevel(p), "unlock_regions")
+            boolean allowed = Settings.reporting(p) && DeveloperMode.allowed(Settings.developerLevel(p), "unlock_regions")
                     && p.getBoolean("enabled", true);
             boolean connected = System.currentTimeMillis() - ConfigProvider.lastReport < 4000
                     && REGION_UNLOCK_STATE.get().length == 5;

@@ -21,7 +21,7 @@ final class TeleportAnimationFeature extends Feature {
         LinearLayout layout = ui.card(ui.other);
         ui.toggle(layout, "取消传送动画", "skip_teleport_animation", false);
         ui.text(layout, "跳过部分传送动画，缩短黑屏时间。跨场景时仍需等待资源加载。", 14);
-        teleportState = ui.text(layout, "等待游戏连接", 14);
+        teleportState = ui.reportStatus(layout);
     }
 
     @Override

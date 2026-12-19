@@ -22,7 +22,7 @@ final class AvatarSwitchFeature extends Feature {
         LinearLayout layout = ui.card(ui.other);
         ui.toggle(layout, "取消切换角色冷却", "no_avatar_switch_cd", false);
         ui.text(layout, "在大世界快速切人，并移除头像倒计时。极快连按仍可能被游戏服务器拒绝。", 14);
-        avatarSwitchState = ui.text(layout, "切人冷却功能等待游戏连接", 14);
+        avatarSwitchState = ui.reportStatus(layout);
     }
 
     @Override

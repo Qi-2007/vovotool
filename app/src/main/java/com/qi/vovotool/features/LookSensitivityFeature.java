@@ -31,7 +31,7 @@ final class LookSensitivityFeature extends Feature {
                 if (!Float.isFinite(m) || m < .0001f || m > 2 || !Float.isFinite(t) || t < .05f || t > 2)
                     throw new IllegalArgumentException();
                 prefs.edit().putFloat("mouse_scale", m).putFloat("touchpad_gain", t).apply();
-                Toast.makeText(activity, "已保存，游戏内约 1 秒后生效", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, "镜头速度已保存，无需重启游戏", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Toast.makeText(activity, "基础倍率范围 0.0001～2；触控板倍率范围 0.05～2", Toast.LENGTH_LONG)
                         .show();
@@ -44,7 +44,11 @@ final class LookSensitivityFeature extends Feature {
         SharedPreferences p = config.prefs;
         config.put("mouse_scale", p.getFloat("mouse_scale", 0.02f));
         config.put("touchpad_gain", p.getFloat("touchpad_gain", 0.25f));
-        config.put("look_refresh", config.selected ? lookRefreshToken : 0L);
+    }
+
+    @Override
+    void commands(SharedPreferences prefs, Bundle result) {
+        result.putLong("look_refresh", lookRefreshToken);
     }
 
     @Override

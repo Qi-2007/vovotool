@@ -18,7 +18,7 @@ final class GraphicsFeature extends Feature {
     @Override
     void build(FeatureUi ui) {
         prefs = ui.prefs;
-        graphicsState = GraphicsSettings.add(ui.activity, ui.graphics, ui.prefs, ui.style);
+        graphicsState = ui.reportOnly(GraphicsSettings.add(ui.activity, ui.graphics, ui.prefs, ui.style));
     }
 
     @Override

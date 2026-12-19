@@ -6,6 +6,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
 
 final class FeatureUi {
     final MainActivity activity;
@@ -14,10 +16,10 @@ final class FeatureUi {
     final LinearLayout graphics, controls, portable, other, experimental;
     final ShortcutRecorder shortcuts;
     final TextView connection;
+    private final List<View> reportViews = new ArrayList<>();
 
     FeatureUi(MainActivity activity, SharedPreferences prefs, MaterialUi style, LinearLayout[] categories,
-            TextView connection) {
-        this.connection = connection;
+            LinearLayout module) {
         this.activity = activity;
         this.prefs = prefs;
         this.style = style;
@@ -27,6 +29,20 @@ final class FeatureUi {
         other = categories[3];
         experimental = categories[4];
         shortcuts = new ShortcutRecorder(activity, prefs);
+        reportOnly(text(module, "模块状态", 14));
+        connection = reportOnly(text(module, "等待游戏连接", 20));
+    }
+
+    <T extends View> T reportOnly(T view) {
+        reportViews.add(view);
+        view.setVisibility(View.GONE);
+        return view;
+    }
+    TextView reportStatus(LinearLayout parent) {
+        return reportOnly(text(parent, "", 14));
+    }
+    void showReports(boolean enabled) {
+        for (View view : reportViews) view.setVisibility(enabled ? View.VISIBLE : View.GONE);
     }
 
     LinearLayout card(LinearLayout parent) {
@@ -42,7 +58,9 @@ final class FeatureUi {
         Switch toggle = new Switch(activity);
         toggle.setText(label);
         toggle.setChecked(prefs.getBoolean(key, initial));
-        toggle.setOnCheckedChangeListener((view, checked) -> prefs.edit().putBoolean(key, checked).apply());
+        toggle.setOnCheckedChangeListener((view, checked) -> {
+            if (prefs.getBoolean(key, initial) != checked) prefs.edit().putBoolean(key, checked).apply();
+        });
         parent.addView(toggle);
         return toggle;
     }

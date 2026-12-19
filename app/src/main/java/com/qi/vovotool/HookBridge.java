@@ -3,7 +3,7 @@ package com.qi.vovotool;
 import java.lang.reflect.Method;
 import java.util.function.Consumer;
 
-/** The settings process must be able to load feature classes without either framework API. */
+/** The settings process must be able to load feature classes without the injected API. */
 final class HookBridge {
     interface Backend {
         void register(Method method, Callback callback);

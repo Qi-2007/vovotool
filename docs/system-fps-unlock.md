@@ -6,8 +6,8 @@
 
 1. 在 LSPosed 中勾选正在使用的游戏和 PowerKeeper（`com.miui.powerkeeper`）。当前代码识别[国服及国际服包名](dual-region-7.3.md)，下方的实机对照来自国服。
 2. 在沃沃头首页选择对应区服，打开 **管理 → 画面 → 启用自定义图形设置**，选择帧率上限并开启 **解除 HyperOS 对于原神的帧率限制**，保存图形设置。
-3. 重启游戏以加载新的游戏内帧率上限。系统策略独立刷新，配置缓存约 3 秒，仍需等待 PowerKeeper 下次应用策略。首次调整作用域后，若系统进程尚未加载模块，可重启设备。
-4. 查看画面页的系统帧率状态。此功能不要求开启 PC 界面与原生键鼠。
+3. 重启游戏以加载新的游戏内帧率上限。PowerKeeper 读取框架中的对应区服设置，在下次应用策略时使用新值。首次调整作用域后，若系统进程尚未加载模块，可重启设备。
+4. 如需查看画面页的系统帧率状态，先开启[运行状态上报](development-notes.md#后台通信与诊断)。日常使用系统帧率功能无需开启上报或 PC 界面与原生键鼠。
 
 开关默认关闭。非 HyperOS 设备不显示该开关。[HyperOs](../app/src/main/java/com/qi/vovotool/HyperOs.java)检查系统版本属性、MIUI 版本代码及系统构建标识。不同系统版本的 PowerKeeper 实现可能不同。
 
@@ -29,12 +29,12 @@
 | 界面或日志 | 检查项 |
 | --- | --- |
 | 没有开关 | 查看系统识别结果。旧 MIUI 和其他 Android 系统不提供此功能。 |
-| 未收到 HyperOS 上报 | 核对区服、两项作用域以及 PowerKeeper 进程是否重新加载模块。 |
+| 未收到 HyperOS 上报 | 确认已手动开启当前区服的运行状态上报，核对两项作用域以及 PowerKeeper 进程是否重新加载模块。 |
 | Hook 未加载 | 查找 `system frame rate hook unavailable`，核对系统组件兼容性。 |
-| 读取配置失败 | 查找 `system fps configuration unavailable`。系统服务使用独立的 `/system_fps` 查询，只读取 `active` 与 `target_fps`。 |
+| 读取配置失败 | 检查首页的[同步提示](development-notes.md#首次配置读取)，核对对应区服的图形总开关、系统帧率开关和目标帧率。PowerKeeper 读取框架配置时不会唤起沃沃头。 |
 | 策略高于 60，实际帧率仍低 | 核对游戏内上限、当前场景和设备负载。相同请求值不会持续产生日志。 |
 
-[SystemFpsUnlock](../app/src/main/java/com/qi/vovotool/SystemFpsUnlock.java) 上报的 `systemFpsState` 四项依次为安装状态、应用策略值、最近请求值和错误数。切换区服时会重新读取目标值。
+[SystemFpsUnlock](../app/src/main/java/com/qi/vovotool/SystemFpsUnlock.java) 仅在对应区服启用上报时发送 `systemFpsState`。四项依次为安装状态、应用策略值、最近请求值和错误数。切换区服时会重新读取目标值。
 
 ## 国服历史对照
 

@@ -7,9 +7,13 @@ import android.os.Bundle;
 public final class ConfigurationBootstrapActivity extends Activity {
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
-        Settings.grantGameAccess(this);
-        RootProxyService.reconcile(this);
-        android.util.Log.i("vovotool","Configuration bootstrap completed");
+        String game=getIntent().getStringExtra("game");
+        if(Settings.isGame(game)){
+            android.content.SharedPreferences prefs=Settings.preferencesFor(this,game);
+            boolean touchpad=prefs.getBoolean(Settings.TOUCHPAD_COMPAT,false);
+            if(touchpad||Settings.reporting(prefs))Settings.grantGameAccess(this,game);
+            if(touchpad)RootProxyService.reconcile(this);
+        }
         finish();
         overridePendingTransition(0,0);
     }

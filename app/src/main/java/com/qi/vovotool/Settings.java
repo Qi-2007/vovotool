@@ -9,6 +9,7 @@ import android.util.Log;
 public final class Settings {
     public static final String PACKAGE="com.qi.vovotool";
     static final String TOUCHPAD_COMPAT="touchpad_compat";
+    static final String REPORT_ENABLED="runtime_reporting";
     public static final String GAME="com.miHoYo.Yuanshen";
     public static final String GAME_OS="com.miHoYo.GenshinImpact";
     public static final String VERSION="7.3.0_49735282_49816948";
@@ -28,9 +29,13 @@ public final class Settings {
             ConfigProvider.clearReports();
         }
     }
-    /** 按区服取配置文件：国服 settings_cn，国际服 settings_os。首次使用时迁移旧 settings。 */
+    static String group(String game){
+        if(!isGame(game))throw new IllegalArgumentException("Unknown game");
+        return GAME.equals(game)?"settings_cn":"settings_os";
+    }
+    /** 本地文件名与远程分组名一致。首次使用时迁移旧版国服设置。 */
     public static SharedPreferences preferencesFor(Context context,String game){
-        String file=GAME.equals(game)?"settings_cn":"settings_os";
+        String file=group(game);
         SharedPreferences target=context.getSharedPreferences(file,Context.MODE_PRIVATE);
         SharedPreferences legacy=context.getSharedPreferences("settings",Context.MODE_PRIVATE);
         if(GAME.equals(game)&&target.getAll().isEmpty()&&!legacy.getAll().isEmpty()){
@@ -57,25 +62,23 @@ public final class Settings {
         throw new SecurityException("Unexpected caller");
     }
     static int developerLevel(SharedPreferences p){return DeveloperMode.normalize(p.getInt(DeveloperMode.LEVEL_KEY,0));}
+    static boolean reporting(SharedPreferences p){return developerLevel(p)==2&&p.getBoolean(REPORT_ENABLED,false);}
     static boolean effective(SharedPreferences p,String key,boolean fallback){
         return DeveloperMode.allowed(developerLevel(p),key)&&p.getBoolean(key,fallback);
     }
-    static synchronized void requestConfigurationWakeup(Context context){
-        // Application.attach is too early for an activity launch. Retry from the
-        // game's resumed Activity instead, without consuming the wakeup cooldown.
-        if(!(context instanceof android.app.Activity))return;
+    static synchronized void requestConfigurationWakeup(android.app.Activity context){
+        String game=context.getPackageName();
+        GameConfig current=RemoteSettings.get(game);
+        if(current==null||!current.needsBackend()||!context.hasWindowFocus())return;
         long now=android.os.SystemClock.elapsedRealtime();if(now-lastWakeup<5000)return;lastWakeup=now;
         try{
             Intent intent=new Intent().setClassName(PACKAGE,PACKAGE+".ConfigurationBootstrapActivity")
+                .putExtra("game",game)
                 .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
             context.startActivity(intent);
         }catch(RuntimeException error){Log.w("vovotool","Configuration bootstrap deferred until game resume",error);}
     }
-    public static void grantGameAccess(Context context) {
-        grantGameAccess(context,GAME);
-        grantGameAccess(context,GAME_OS);
-    }
-    private static void grantGameAccess(Context context,String game) {
+    static void grantGameAccess(Context context,String game) {
         try { context.grantUriPermission(game,URI,Intent.FLAG_GRANT_READ_URI_PERMISSION); }
         catch (RuntimeException error) { Log.w("vovotool","Cannot grant the scoped game configuration URI",error); }
     }

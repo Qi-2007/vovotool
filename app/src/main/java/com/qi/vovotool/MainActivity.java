@@ -17,6 +17,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -34,9 +35,11 @@ public final class MainActivity extends Activity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final FeatureRegistry features = new FeatureRegistry();
     private FeatureUi featureUi;
+    private Switch reportSwitch;
     private SharedPreferences prefs;
     private RegionTabs regionTabs;
     private TextView adapterText;
+    private TextView syncWarning;
     int dp(int value){return (int)(getResources().getDisplayMetrics().density*value+.5f);}
     TextView text(LinearLayout parent,String value,int size){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(ui.ink);t.setPadding(0,dp(8),0,dp(8));parent.addView(t);return t;}
     Button button(LinearLayout parent,String title,View.OnClickListener action){Button b=new Button(this);b.setText(title);b.setOnClickListener(action);parent.addView(b,new LinearLayout.LayoutParams(-1,dp(54)));return b;}
@@ -49,15 +52,16 @@ public final class MainActivity extends Activity {
         String active=Settings.activeGame(this);
         if(Settings.GAME.equals(active)&&!cnInstalled&&osInstalled){Settings.setActiveGame(this,Settings.GAME_OS);active=Settings.GAME_OS;}
         if(Settings.GAME_OS.equals(active)&&!osInstalled&&cnInstalled){Settings.setActiveGame(this,Settings.GAME);active=Settings.GAME;}
-        prefs=Settings.preferences(this);Settings.grantGameAccess(this);
+        prefs=Settings.preferences(this);
         developerMode=new DeveloperMode(Settings.developerLevel(prefs));
         ui=new MaterialUi(this);
         buildShell();
         LinearLayout regionCard=card(homePage);
         buildRegionSelector(regionCard,cnInstalled,osInstalled);
+        syncWarning=text(regionCard,"",14);
+        syncWarning.setVisibility(View.GONE);
         LinearLayout layout=card(homePage);
-        text(layout,"模块状态",14);
-        TextView state=text(layout,"等待游戏连接",20);
+        featureUi = new FeatureUi(this, prefs, ui, categories, layout);
         text(layout,"在 LSPosed 中启用本模块，作用域勾选「原神」。",14);
         button(layout,"打开原神",v->openGame());
         LinearLayout intro=card(homePage);
@@ -66,7 +70,9 @@ public final class MainActivity extends Activity {
         button(intro,"管理功能",v->selectPage(1));
         adapterText=text(homePage,"",13);
         updateAdapterText();
-        featureUi = new FeatureUi(this, prefs, ui, categories, state);
+        LinearLayout reporting=card(featureUi.experimental);
+        reportSwitch=featureUi.toggle(reporting,"运行状态上报",Settings.REPORT_ENABLED,false);
+        text(reporting,"开启后，游戏会唤起沃沃头后台并上报当前区服的运行状态。红圈解锁需要开启此选项。",14);
         features.build(featureUi);
         ui.styleTree(pages);
         updateDeveloperUi();
@@ -74,7 +80,9 @@ public final class MainActivity extends Activity {
         selectPage(saved==null?0:saved.getInt("page",0));
     }
     private void saveDeveloperLevel(){
-        prefs.edit().putInt(DeveloperMode.LEVEL_KEY,developerMode.level()).apply();
+        SharedPreferences.Editor edit=prefs.edit().putInt(DeveloperMode.LEVEL_KEY,developerMode.level());
+        if(developerMode.level()<2)edit.putBoolean(Settings.REPORT_ENABLED,false);
+        edit.apply();
         updateDeveloperUi();
         selectCategory(selectedCategory);
     }
@@ -171,7 +179,7 @@ public final class MainActivity extends Activity {
         text(app,"沃沃头",24);
         try{text(app,"版本 "+getPackageManager().getPackageInfo(getPackageName(),0).versionName+" 仅供学习研究，免费开源，禁止售卖",14);}catch(Exception ignored){}
         text(app,getPackageName(),14);
-        LinearLayout info=card(aboutPage);text(info,"使用说明",20);text(info,"在 LSPosed 中启用沃沃头，作用域勾选使用的原神区服。更新模块后，请重新启动游戏。",15);text(info,"图形设置保存后，下次启动原神生效。其他开关和快捷键通常约 1 秒生效。",15);
+        LinearLayout info=card(aboutPage);text(info,"使用说明",20);text(info,"在 LSPosed 中启用沃沃头，作用域勾选使用的原神区服。更新模块后，请重新启动游戏。",15);text(info,"图形设置保存后，下次启动原神生效。多数开关和快捷键可在游戏运行时调整。",15);
         text(info,"模块不修改游戏文件或系统分区。",14);
         FrameLayout navHost=new FrameLayout(this);
         navigation=new FloatingNavigation(this,ui,index->selectPage(index));
@@ -221,23 +229,44 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putInt("page",selectedPage);out.putInt("category",selectedCategory);}
 
+    private final SharedPreferences.OnSharedPreferenceChangeListener reportChanges=(p,key)->{
+        if(key==null||Settings.REPORT_ENABLED.equals(key)||DeveloperMode.LEVEL_KEY.equals(key))updateReporting();
+    };
+    private void updateReporting(){
+        boolean enabled=Settings.reporting(prefs);
+        reportSwitch.setChecked(prefs.getBoolean(Settings.REPORT_ENABLED,false));
+        featureUi.showReports(enabled);
+        handler.removeCallbacks(refresh);
+        if(enabled)refresh.run();
+    }
     private final Runnable refresh=new Runnable(){public void run(){
         boolean fresh=System.currentTimeMillis()-ConfigProvider.lastReport<4000;
         features.refresh(fresh);
         handler.postDelayed(this,1000);
     }};
-    @Override public void onResume(){super.onResume();Settings.grantGameAccess(this);RootProxyService.reconcile(this);
+    @Override public void onResume(){super.onResume();
+        VovoApplication app=(VovoApplication)getApplication();
+        app.observe(()->{
+            String message=app.warning();
+            syncWarning.setText(message);
+            syncWarning.setVisibility(message==null?View.GONE:View.VISIBLE);
+        });
+        RootProxyService.reconcile(this);
         if(developerMode.level()!=Settings.developerLevel(prefs)){
             developerMode=new DeveloperMode(Settings.developerLevel(prefs));updateDeveloperUi();selectCategory(selectedCategory);
         }
-        handler.post(refresh);
+        features.resume();
+        prefs.registerOnSharedPreferenceChangeListener(reportChanges);
+        updateReporting();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         return featureUi.shortcuts.dispatch(event) || super.dispatchKeyEvent(event);
     }
     @Override public void onPause(){
+        ((VovoApplication)getApplication()).observe(null);
         developerMode.resetTaps();handler.removeCallbacks(finishLogoTaps);
         if(developerDialog!=null)developerDialog.dismiss();
+        prefs.unregisterOnSharedPreferenceChangeListener(reportChanges);
         features.pause();
         featureUi.shortcuts.pause();
         handler.removeCallbacks(refresh);super.onPause();

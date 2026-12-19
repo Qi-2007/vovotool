@@ -3,7 +3,6 @@ package com.qi.vovotool;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
-import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -46,9 +45,8 @@ final class QrLoginBridge {
     private QrLoginBridge() {}
     static int[] state(){return new int[]{installed,active!=null?1:0,opens.get(),phase,sdkCode};}
     private static boolean configured(Context context){
-        try(Cursor c=context.getContentResolver().query(Settings.URI,null,null,null,null)){
-            return c!=null&&c.moveToFirst()&&c.getInt(c.getColumnIndexOrThrow("qr_login"))!=0;
-        }catch(Exception e){return false;}
+        GameConfig config=RemoteSettings.get(context.getPackageName());
+        return config!=null&&config.flag("qr_login");
     }
     static void install(ClassLoader loader){
         try{
