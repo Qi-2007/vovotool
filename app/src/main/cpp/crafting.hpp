@@ -6,14 +6,14 @@ std::atomic<unsigned long> craftRequests{0},craftDispatches{0},craftOpened{0},cr
 std::atomic<int64_t> craftRequestedAt{0};
 int64_t craftLastDispatch=0,craftAwaitUntil=0;
 
-P topUiContext(int* depth=nullptr){
+P topUiContext(int* depth=nullptr,int belowTop=0){
     const P stack=read<P>(manager+offsets().managerStack);
     if(!classIs(stack,"Stack`1"))return 0;
     const P items=read<P>(stack+offsets().stackItems);
     const int count=read<int>(stack+offsets().stackCount),capacity=read<int>(items+offsets().arrayLength);
-    if(count<1||count>32||capacity<count||capacity>128)return 0;
+    if(belowTop<0||count<=belowTop||count>32||capacity<count||capacity>128)return 0;
     if(depth)*depth=count;
-    return read<P>(items+offsets().arrayData+(count-1)*sizeof(P));
+    return read<P>(items+offsets().arrayData+(count-1-belowTop)*sizeof(P));
 }
 int effectiveCursor(int raw){
     if(raw!=-1)return raw;

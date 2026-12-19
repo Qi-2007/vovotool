@@ -43,6 +43,20 @@ void exercise(const profile::Profile& config){
         simulate(rva);
         assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==-1);
     }
+    seed(config.handbookDailyPins);
+    seed(config.handbookClosePins);
+    simulate(0);
+    assert(handbookDailyReady&&handbookCloseVerified&&dailyVerified&&tickInstalled);
+    for(const auto& pin:config.handbookClosePins){
+        simulate(pin.rva);
+        assert(!handbookCloseVerified&&handbookDailyReady&&dailyVerified&&tickInstalled);
+    }
+    for(const auto& pin:config.handbookDailyPins){
+        simulate(pin.rva);
+        assert(!handbookDailyReady&&dailyVerified&&tickInstalled);
+    }
+    simulate(0,config.handbookGotoGuild);
+    assert(!handbookDailyReady&&dailyVerified&&tickInstalled);
     simulate(0);
     assert(teleport::status==1&&tickInstalled);
     for(const auto& pin:config.teleportPins){
@@ -68,7 +82,7 @@ void exercise(const profile::Profile& config){
     simulate(profile::active->stringFromUtf16);
     assert(tickInstalled&&!craftVerified&&dailyVerified&&expeditionVerified&&uidStatus==-1);
     simulate(profile::active->dailyRewardTaken);
-    assert(tickInstalled&&craftVerified&&!dailyVerified&&expeditionVerified);
+    assert(tickInstalled&&craftVerified&&!dailyVerified&&!handbookDailyReady&&expeditionVerified);
     simulate(profile::active->openExpedition);
     assert(tickInstalled&&craftVerified&&dailyVerified&&!expeditionVerified);
     enabled=true;windowFocused=true;stage=2;expeditionEnabled=true;
