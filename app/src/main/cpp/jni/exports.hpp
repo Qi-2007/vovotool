@@ -9,6 +9,7 @@
 #include "uid_visibility.hpp"
 #include "team_loading.hpp"
 #include "teleport_animation.hpp"
+#include "clock_speedup.hpp"
 #include "crafting.hpp"
 #include "daily_claim.hpp"
 #include "expedition.hpp"

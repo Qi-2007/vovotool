@@ -29,6 +29,7 @@ final class FeatureRegistry {
         register(new ExpeditionFeature());
         register(new TeamLoadingFeature());
         register(new TeleportAnimationFeature());
+        register(new ClockSpeedupFeature());
         register(new AvatarFadeFeature());
         register(new DamageTextFeature());
         register(new UnderwaterMaskFeature());

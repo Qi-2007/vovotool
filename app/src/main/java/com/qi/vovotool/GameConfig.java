@@ -42,10 +42,11 @@ final class GameConfig {
             String key = keys.next();
             values.put(key, row.get(key));
         }
-        // Older config_v1 snapshots may lack newer opt-in graphics switches.
+        // Older config_v1 snapshots may lack newer opt-in switches.
         values.putIfAbsent(DamageTextFeature.KEY, 0);
         values.putIfAbsent(UnderwaterMaskFeature.KEY, 0);
         values.putIfAbsent(CameraCollisionFeature.KEY, 0);
+        values.putIfAbsent(ClockSpeedupFeature.KEY, 0);
         // Reject partial updates and malformed snapshots before enabling either channel.
         for (String key : FeatureConfig.COLUMNS) {
             Object value = values.get(key);

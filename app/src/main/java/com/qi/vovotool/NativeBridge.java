@@ -49,6 +49,8 @@ public final class NativeBridge {
     public static native int[] teamLoadingState();
     public static native void configureTeleport(boolean enabled);
     public static native int[] teleportState();
+    public static native void configureClockSpeedup(boolean enabled);
+    public static native int[] clockSpeedupState();
     public static native void configureAvatarFade(boolean enabled);
     public static native int[] avatarFadeState();
     public static native void configureDamageText(boolean hide);

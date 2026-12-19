@@ -31,6 +31,7 @@ void exercise(const profile::Profile& config){
     seed(profile::active->mapMousePins);seed(profile::active->menuMousePins);seed(profile::active->menuTapPins);seed(profile::active->uidPins);
     seed(config.pickupPins);
     seed(config.teleportPins);
+    seed(config.clockSpeedupPins);
     seed(config.fovPins);seed(config.eventCameraPins);seed(config.fogPins);
     seed(config.damageTextPins);
     seed(config.underwaterMaskPins);
@@ -85,10 +86,16 @@ void exercise(const profile::Profile& config){
     simulate(0,config.handbookGotoGuild);
     assert(!handbookDailyReady&&dailyVerified&&tickInstalled);
     simulate(0);
-    assert(teleport::status==1&&tickInstalled);
+    assert(teleport::status==1&&clockSpeedup::status==1&&tickInstalled);
+    for(const auto& pin:config.clockSpeedupPins){
+        simulate(pin.rva);
+        assert(clockSpeedup::status==-1&&teleport::status==1&&tickInstalled);
+    }
+    simulate(0,config.clockTargetTick);
+    assert(clockSpeedup::status==-2&&teleport::status==1&&tickInstalled);
     for(const auto& pin:config.teleportPins){
         simulate(pin.rva);
-        assert(teleport::status==-1&&tickInstalled&&pickupStatus==1);
+        assert(teleport::status==-1&&tickInstalled&&pickupStatus==1&&clockSpeedup::status==1);
     }
     for(P rva:{config.transmitOnEvent,config.transmitBlackScreen,config.transmitByServer}){
         simulate(0,rva);
