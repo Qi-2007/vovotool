@@ -3,6 +3,7 @@
 #include "feature_pins.hpp"
 #include "uid_visibility.hpp"
 #include "crafting.hpp"
+#include "map_resin.hpp"
 #include "expedition.hpp"
 #include "daily_claim.hpp"
 #include "handbook_daily.hpp"
@@ -55,6 +56,7 @@ void installFeatures(P address) {
     cameraCollision::install(address);
     installTeamLoading(address);
     installHandbookDaily(address);
+    mapResin::install(address);
     teleport::installHooks(address);
     clockSpeedup::install(address);
 #ifdef VOVOTOOL_INTERNAL

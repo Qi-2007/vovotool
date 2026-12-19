@@ -71,10 +71,19 @@ void exercise(const profile::Profile& config){
         simulate(rva);
         assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==-1);
     }
+    seed(config.mapResinPins);
     seed(config.handbookDailyPins);
     seed(config.handbookClosePins);
     simulate(0);
-    assert(handbookDailyReady&&handbookCloseVerified&&dailyVerified&&tickInstalled);
+    assert(handbookDailyReady&&handbookCloseVerified&&dailyVerified&&tickInstalled&&mapResin::ready);
+    for(const auto& pin:config.mapResinPins){
+        simulate(pin.rva);
+        assert(!mapResin::ready&&craftVerified&&handbookDailyReady&&tickInstalled);
+    }
+    simulate(0,config.mapResinClick);
+    assert(!mapResin::ready&&craftVerified&&menuTapProbe.pickUi&&tickInstalled);
+    simulate(config.openPageByName);
+    assert(!mapResin::ready&&!craftVerified&&handbookDailyReady&&tickInstalled);
     for(const auto& pin:config.handbookClosePins){
         simulate(pin.rva);
         assert(!handbookCloseVerified&&handbookDailyReady&&dailyVerified&&tickInstalled);
@@ -114,7 +123,7 @@ void exercise(const profile::Profile& config){
     simulate(profile::active->uidTextSetter);
     assert(tickInstalled&&menuTapProbe.pickUi&&uidStatus==-1);
     simulate(profile::active->stringFromUtf16);
-    assert(tickInstalled&&!craftVerified&&dailyVerified&&expeditionVerified&&uidStatus==-1);
+    assert(tickInstalled&&!craftVerified&&!mapResin::ready&&dailyVerified&&expeditionVerified&&uidStatus==-1);
     simulate(profile::active->dailyRewardTaken);
     assert(tickInstalled&&craftVerified&&!dailyVerified&&!handbookDailyReady&&expeditionVerified);
     simulate(profile::active->openExpedition);

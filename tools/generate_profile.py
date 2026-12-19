@@ -88,6 +88,7 @@ def load(region, library=None, internal=False):
             entries[name] = (rva, data)
             addresses.add(rva)
     groups["menuTap"][:0] = ["componentGameObject", "transformParent"]
+    groups["mapResin"].insert(0, "componentGameObject")
     if set(entries) != {name for names in groups.values() for name in names}:
         raise ValueError("Pin groups and profile entries disagree")
     members = ["packageName", "version", "buildId", "layout", "classes", *profile["slots"], *entries,

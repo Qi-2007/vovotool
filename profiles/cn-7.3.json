@@ -136,7 +136,14 @@
     "clockClosing": "0x266",
     "clockCanUse": "0xd6",
     "clockElapsed": "0x70",
-    "clockDuration": "0x74"
+    "clockDuration": "0x74",
+    "worldMapPage": "0x358",
+    "mapCondensedResin": "0x140",
+    "containerInstance": "0x68",
+    "materialClickOwner": "0x10",
+    "materialClickAction": "0x18",
+    "materialClickMode": "0x20",
+    "shopMaterialId": "0x60"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -158,7 +165,9 @@
     "handbook": "GNMMNOFCNOF",
     "clockPage": "LPNHGKICPCJ",
     "clockStampCallback": "JPFBPHIEHLA",
-    "clockHourCallback": "ANGNIMMINFN"
+    "clockHourCallback": "ANGNIMMINFN",
+    "worldMap": "KHFBDBNAIDJ",
+    "materialClick": "BJINDGDNHLM"
   },
   "functions": [
     {
@@ -780,6 +789,53 @@
       "name": "clockRestoreView",
       "rva": 206129460,
       "bytes": "c80200b429008052e00313aa09590339"
+    }
+  ],
+  "mapResin": [
+    {
+      "name": "mapResinClick",
+      "rva": 289651832,
+      "bytes": "080840f9880000b401804039e00308aa"
+    },
+    {
+      "name": "mapResinClickCall",
+      "rva": 289651848,
+      "bytes": "cf3c8b17fe0f1ff87f7ca097c0035fd6"
+    },
+    {
+      "name": "mapResinContainer",
+      "rva": 166470404,
+      "bytes": "68ae41f9080700b400a140f981020012"
+    },
+    {
+      "name": "mapResinTemplate",
+      "rva": 162741808,
+      "bytes": "fe0f1ef8f44f01a9133440f9d30100b4"
+    },
+    {
+      "name": "mapResinItem",
+      "rva": 166470516,
+      "bytes": "e16c8b52e0430091e2031f2a6100a072"
+    },
+    {
+      "name": "mapResinBind",
+      "rva": 166470560,
+      "bytes": "24008052ff0b00b9ff030039e8cc6095"
+    },
+    {
+      "name": "mapResinCapture",
+      "rva": 258955212,
+      "bytes": "d36601a9c88200397ba2f297402700b4"
+    },
+    {
+      "name": "mapResinButton",
+      "rva": 258955764,
+      "bytes": "006d40f9602b00b4341a5b96682240f9"
+    },
+    {
+      "name": "mapResinReadId",
+      "rva": 259043308,
+      "bytes": "606240b91f9c0371a00100541fa80171"
     }
   ]
 }

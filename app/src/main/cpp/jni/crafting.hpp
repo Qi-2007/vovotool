@@ -8,6 +8,8 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_qi_vovotool_NativeBridge_craftKey
     return true;
 }
 extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_craftState(JNIEnv* env,jclass){
-    jint values[]={craftVerified?craftStatus.load():-6,craftEnabled.load()?1:0,static_cast<jint>(craftRequests.load()),static_cast<jint>(craftDispatches.load()),static_cast<jint>(craftOpened.load()),static_cast<jint>(craftRejected.load())};
+    int status=craftVerified?craftStatus.load():-6;
+    if(status==0&&!mapResin::ready)status=-7;
+    jint values[]={status,craftEnabled.load()?1:0,static_cast<jint>(craftRequests.load()),static_cast<jint>(craftDispatches.load()),static_cast<jint>(craftOpened.load()),static_cast<jint>(craftRejected.load())};
     jintArray result=env->NewIntArray(6);env->SetIntArrayRegion(result,0,6,values);return result;
 }

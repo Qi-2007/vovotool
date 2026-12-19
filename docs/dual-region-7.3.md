@@ -7,7 +7,7 @@
 | 国服 | [cn-7.3.json](../profiles/cn-7.3.json) | `com.miHoYo.Yuanshen` | `4747e8f0e2caf1134bc77e435e18a0580ca09b51` |
 | 国际服 | [global-7.3.json](../profiles/global-7.3.json) | `com.miHoYo.GenshinImpact` | `fb64838841d8e283d2746dda269ef9269838a17f` |
 
-0.1.47 公开版的两份配置各包含 116 个指纹，本次为[快速调整时间](feature-regression.md#快速调整时间)新增了十处校验。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
+0.1.48 公开版的两份配置各包含 125 个指纹，本次为[地图浓缩树脂入口](portable-tools.md#地图浓缩树脂入口)新增了九处校验。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
 
 ## 配置隔离
 

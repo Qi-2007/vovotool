@@ -13,7 +13,7 @@
 | PC 界面、键盘、指针 | PcInput、Keyboard、PointerCapture | pc_input、keyboard、pointer_capture |
 | 焦点保护、触控板 | FocusGuard、Touchpad | focus_guard、touchpad 和独立代理进程 |
 | 镜头速度、触屏、地图鼠标 | LookSensitivity、TouchLook、MapMouse | look_sensitivity、touch_look、map_mouse、menu_mouse_drag、menu_mouse_tap |
-| 合成、日委、派遣 | Crafting、DailyClaim、Expedition | crafting、daily_claim、handbook_daily、expedition |
+| 合成、日委、派遣 | Crafting、DailyClaim、Expedition | crafting、map_resin、daily_claim、handbook_daily、expedition |
 | 自动拾取 | AutoPickup | auto_pickup |
 | UID、队伍读条、传送 | UidVisibility、TeamLoading、TeleportAnimation | uid_visibility、team_loading、teleport_animation |
 | 快速调整时间 | ClockSpeedup | clock_speedup |

@@ -20,7 +20,8 @@ final class CraftingFeature extends ShortcutFeature {
         LinearLayout layout = ui.card(ui.portable);
         ui.toggle(layout, "随身合成台", "portable_craft", true);
         ui.shortcuts.add(ui, layout, "craft");
-        ui.text(layout, "支持普通按键及Shift 组合键。在大世界可操作状态下打开合成台页面。", 14);
+        ui.text(layout, "点击大地图顶部的浓缩树脂图标或数量即可打开合成台。关闭此功能可恢复原来的物品提示。", 14);
+        ui.text(layout, "触屏可直接使用。启用原生键鼠后，也可在大世界按快捷键打开合成台。", 14);
         craftState = ui.reportStatus(layout);
     }
 
@@ -32,6 +33,9 @@ final class CraftingFeature extends ShortcutFeature {
                 craftState.setText("随身合成台未启用");
             else
                 switch (craft[0]) {
+                    case -7:
+                        craftState.setText("地图浓缩树脂按钮保持原样，仍可使用合成台快捷键");
+                        break;
                     case -6:
                         craftState.setText("随身合成台适配校验失败，本次未启用");
                         break;
