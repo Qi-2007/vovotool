@@ -75,6 +75,7 @@ bool classIs(P object,const char* name){
 #include "crafting.hpp"
 #include "expedition.hpp"
 #include "daily_claim.hpp"
+#include "handbook_daily.hpp"
 #include "graphics.hpp"
 #include "photo.hpp"
 #include "look_sensitivity.hpp"
@@ -194,6 +195,7 @@ void tickHook(void* self,void* method){
             updateCrafting(b);
             updateExpedition(b);
             updateDaily(b);
+            updateHandbookClose(b);
             updateRegionUnlock(b);
             updatePickup(b);
             heartbeat();
@@ -269,6 +271,7 @@ void install(P address){
     installMapMouse(address);
     installAvatarFade(address);
     installTeamLoading(address);
+    installHandbookDaily(address);
     teleport::installHooks(address);
     installAvatarSwitch(address);
     installRegionUnlock(address);
@@ -457,7 +460,9 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_qi_vovotool_NativeBridge_dailyKey
     return true;
 }
 extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_dailyState(JNIEnv* env,jclass){
-    jint values[]={dailyVerified?dailyStatus.load():-6,dailyEnabled.load()?1:0,static_cast<jint>(dailyRequests.load()),static_cast<jint>(dailyCalls.load()),static_cast<jint>(dailyConfirmed.load()),static_cast<jint>(dailyRejected.load())};
+    int status=dailyVerified?dailyStatus.load():-6;
+    if(status==0&&!handbookDailyReady)status=-7;
+    jint values[]={status,dailyEnabled.load()?1:0,static_cast<jint>(dailyRequests.load()),static_cast<jint>(dailyCalls.load()),static_cast<jint>(dailyConfirmed.load()),static_cast<jint>(dailyRejected.load())};
     jintArray result=env->NewIntArray(6);env->SetIntArrayRegion(result,0,6,values);return result;
 }
 extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_uidState(JNIEnv* env,jclass){

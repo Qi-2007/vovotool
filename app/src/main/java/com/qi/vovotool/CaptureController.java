@@ -126,6 +126,7 @@ public final class CaptureController {
             case -2:message="日委模块尚未就绪，本次未执行";break;
             case -3:message="未确认领取结果，请查看游戏提示；未自动重试";break;
             case -4:message="操作过快，请稍后再试";break;
+            case -5:message="每日委托奖励尚不可领取，请检查委托进度和历练点";break;
             default:return;
         }
         long now=SystemClock.elapsedRealtime();if(now-lastDailyNoticeAt<1500)return;

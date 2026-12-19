@@ -116,7 +116,8 @@ public final class MainActivity extends Activity {
         layout=card(categories[2]);
         Switch daily=new Switch(this);daily.setText("随身领取日委奖励");daily.setTextColor(Color.WHITE);daily.setChecked(prefs.getBoolean("portable_daily",true));daily.setOnCheckedChangeListener((v,c)->prefs.edit().putBoolean("portable_daily",c).apply());layout.addView(daily);
         dailyShortcutButton=button(layout,"设置快捷键 · "+dailyShortcut(),v->recordShortcut("daily"));
-        text(layout,"支持普通按键及Shift 组合键。在大世界可操作状态下领取已满足条件的日委奖励。",14);
+        text(layout,"在冒险之证的「委托」页点击「领取奖励」，领取成功后自动关闭手册并展示奖励。关闭此功能可恢复协会导航。",14);
+        text(layout,"触屏可直接使用。启用原生键鼠后，也可在大世界按快捷键领取。",14);
         dailyState=text(layout,"日委领取等待游戏连接",14);
         layout=card(categories[2]);
         Switch expedition=new Switch(this);expedition.setText("随身探索派遣");expedition.setTextColor(Color.WHITE);expedition.setChecked(prefs.getBoolean("portable_expedition",true));expedition.setOnCheckedChangeListener((v,c)->prefs.edit().putBoolean("portable_expedition",c).apply());layout.addView(expedition);
@@ -517,6 +518,7 @@ public final class MainActivity extends Activity {
         if(fresh&&daily.length==6){
             if(daily[1]==0)dailyState.setText("随身日委领取未启用");
             else switch(daily[0]){
+                case -7:dailyState.setText("冒险之证按钮保持原样，仍可使用日委快捷键");break;
                 case -6:dailyState.setText("日委领取适配校验失败，本次未启用");break;
                 case 1:dailyState.setText("正在提交日委领取");break;
                 case 2:dailyState.setText("已调用原生领取，请查看游戏提示或确认界面");break;
@@ -526,6 +528,7 @@ public final class MainActivity extends Activity {
                 case -2:dailyState.setText("日委模块尚未就绪，本次未执行");break;
                 case -3:dailyState.setText("未确认领取结果，请查看游戏提示；未自动重试");break;
                 case -4:dailyState.setText("操作过快，请稍后再试");break;
+                case -5:dailyState.setText("每日委托奖励尚不可领取，请检查委托进度和历练点");break;
                 default:dailyState.setText("日委领取已就绪 · "+dailyShortcut());
             }
         }else dailyState.setText("日委领取等待游戏连接");

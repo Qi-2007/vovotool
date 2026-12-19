@@ -14,13 +14,34 @@ bool dailyRewardTaken(P b,P object){
     return reinterpret_cast<bool(*)(void*,void*)>(b+profile::active->dailyRewardTaken)(reinterpret_cast<void*>(object),nullptr);
 }
 void rejectDaily(int status){dailyStatus=status;dailyRejected++;dailyBusy=false;}
-void requestDaily(){
+bool beginDaily(){
     dailyRequests++;
-    if(dailyBusy.exchange(true)){dailyRejected++;return;}
+    if(dailyBusy.exchange(true)){dailyRejected++;return false;}
+    return true;
+}
+void requestDaily(){
+    if(!beginDaily())return;
     dailyRequestedAt=nowMs();dailyStatus=1;dailyPending=true;
 }
+void invokeDaily(P b,int64_t now,bool fromHandbook){
+    if(dailyLastCall&&now-dailyLastCall<2000){rejectDaily(-4);return;}
+    const P object=dailyModule(b);
+    if(!object){rejectDaily(-2);return;}
+    if(dailyRewardTaken(b,object)){dailyStatus=4;dailyBusy=false;return;}
+    if(fromHandbook){
+        // Same check as the handbook's guild reward indicator. This includes
+        // rewards that require the game's encounter point confirmation.
+        using Ready=bool(*)(void*,void*);
+        auto ready=reinterpret_cast<Ready>(b+profile::active->handbookDailyReady);
+        if(!ready((void*)object,nullptr)){rejectDaily(-5);return;}
+    }
+    dailyLastCall=now;dailyCalls++;dailyStatus=2;dailyAwaitObject=object;dailyAwaitUntil=now+30000;
+    using Callback=bool(*)(void*,int,void*);
+    reinterpret_cast<Callback>(b+profile::active->dailyClaimCallback)(reinterpret_cast<void*>(object),0,nullptr);
+    log("Original daily dialogue callback invoked once; awaiting confirmation or server feedback");
+}
 void updateDaily(P b){
-    if(!dailyEnabled||!enabled){dailyPending=false;dailyBusy=false;dailyAwaitUntil=0;dailyAwaitObject=0;dailyStatus=0;return;}
+    if(!dailyEnabled){dailyPending=false;dailyBusy=false;dailyAwaitUntil=0;dailyAwaitObject=0;dailyStatus=0;return;}
     if(dailyAwaitUntil){
         const P object=dailyModule(b);
         if(!object||object!=dailyAwaitObject){dailyAwaitUntil=0;dailyAwaitObject=0;rejectDaily(-2);}
@@ -30,17 +51,11 @@ void updateDaily(P b){
         }else if(nowMs()>dailyAwaitUntil){dailyAwaitUntil=0;dailyAwaitObject=0;rejectDaily(-3);}
     }
     if(!dailyPending.exchange(false))return;
+    if(!enabled){dailyBusy=false;dailyStatus=0;return;}
     const int64_t now=nowMs();
     if(!windowFocused||stage!=2||cursor!=-1||now-dailyRequestedAt.load()>1500||
        !contextPageIs(topUiContext(),u"InLevelMainPage")){
         rejectDaily(-1);return;
     }
-    if(dailyLastCall&&now-dailyLastCall<2000){rejectDaily(-4);return;}
-    const P object=dailyModule(b);
-    if(!object){rejectDaily(-2);return;}
-    if(dailyRewardTaken(b,object)){dailyStatus=4;dailyBusy=false;return;}
-    dailyLastCall=now;dailyCalls++;dailyStatus=2;dailyAwaitObject=object;dailyAwaitUntil=now+30000;
-    using Callback=bool(*)(void*,int,void*);
-    reinterpret_cast<Callback>(b+profile::active->dailyClaimCallback)(reinterpret_cast<void*>(object),0,nullptr);
-    log("Original daily dialogue callback invoked once; awaiting confirmation or server feedback");
+    invokeDaily(b,now,false);
 }

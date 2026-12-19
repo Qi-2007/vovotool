@@ -125,7 +125,9 @@
     "buttonClick": "0xd8",
     "transmitEventId": "0x20",
     "transmitMode": "0x70",
-    "transmitCloseDelay": "0xa0"
+    "transmitCloseDelay": "0xa0",
+    "handbookPage": "0x2d8",
+    "handbookReturnSlot": "0x570"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -146,7 +148,8 @@
     "cameraState": "PEGECPHAPNC",
     "normalMode": "FNGDMBOADBN",
     "transmitHandler": "JBPPFDEEFCJ",
-    "transmitEvent": "KMPJOPKPKMC"
+    "transmitEvent": "KMPJOPKPKMC",
+    "handbook": "GNMMNOFCNOF"
   },
   "functions": [
     {
@@ -699,6 +702,45 @@
       "name": "transmitLoadDelay",
       "rva": 164770692,
       "bytes": "60a240bd6a924239694e40f976f25029"
+    }
+  ],
+  "handbookDaily": [
+    {
+      "name": "handbookGotoGuild",
+      "rva": 197312284,
+      "bytes": "fe0f1df8f65701a9f44f02a9a80605b0"
+    },
+    {
+      "name": "handbookGuildGetter",
+      "rva": 314705308,
+      "bytes": "fe0f1ef8f44f01a9b3a001b068c25e39"
+    },
+    {
+      "name": "handbookGuildBind",
+      "rva": 140488248,
+      "bytes": "606e41f9a03700b41f5bd995c8a244f9"
+    },
+    {
+      "name": "handbookGuildDelegate",
+      "rva": 140488276,
+      "bytes": "a8c406d0e20300aa17cc03a9089144f9"
+    },
+    {
+      "name": "handbookDailyReady",
+      "rva": 255445460,
+      "bytes": "fe4fbfa96848039008396e391f050071"
+    }
+  ],
+  "handbookClose": [
+    {
+      "name": "handbookClosePage",
+      "rva": 277861296,
+      "bytes": "fe4fbfa9a89c02f0f30300aa09017c39"
+    },
+    {
+      "name": "handbookReturnBind",
+      "rva": 140487528,
+      "bytes": "02bd42f93ac83b94e00313aae10314aa"
     }
   ]
 }
