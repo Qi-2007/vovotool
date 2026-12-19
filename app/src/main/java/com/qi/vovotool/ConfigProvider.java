@@ -27,6 +27,7 @@ public final class ConfigProvider extends ContentProvider {
     static volatile int[] lastPickupState=new int[0];
     static volatile int[] lastAvatarSwitchState=new int[0];
     static volatile int[] lastAvatarFadeState=new int[0];
+    static volatile int[] lastFovState=new int[0],lastBurstAnimationState=new int[0],lastFogState=new int[0];
     static volatile int[] lastTeleportState=new int[0];
     static volatile int[] lastTeamLoadingState=new int[0];
     static volatile int[] lastMapMouseState=new int[0];
@@ -42,6 +43,7 @@ public final class ConfigProvider extends ContentProvider {
         lastRegionUnlockState=lastGraphicsState=lastRenderState=lastPhotoState=new int[0];
         lastLookState=lastTouchLookState=lastAvatarSwitchTraceState=lastPickupState=lastAvatarSwitchState=new int[0];
         lastAvatarFadeState=lastTeleportState=lastTeamLoadingState=lastMapMouseState=lastState=new int[0];
+        lastFovState=lastBurstAnimationState=lastFogState=new int[0];
         lastUidState=lastCraftState=lastDailyState=lastQrState=new int[0];
         lastExpeditionState=lastFocusState=lastWindowState=lastSystemFpsState=new int[0];
     }
@@ -71,10 +73,9 @@ public final class ConfigProvider extends ContentProvider {
             int pickupList=PickupRules.selected(p.getInt("pickup_list",0));
             int pickupMask=Settings.effective(p,"auto_pickup",false)?p.getInt("pickup_mask",PickupRules.ALL):0;
             MatrixCursor result=new MatrixCursor(new String[]{"enabled","capture","mouse_scale","touchpad_gain","proxy_port","proxy_token","hide_uid","focus_guard","portable_craft","craft_key","craft_meta","portable_daily","daily_key","daily_meta","qr_login","portable_expedition","expedition_key","expedition_meta","graphics_enabled","render_resolution","render_width","render_height","target_fps","system_fps_unlock","effect_enhance","veg_percent","render_path","render_capture","look_refresh","skip_team_loading","disable_character_fade","no_avatar_switch_cd","developer_level","region_unlock_token",
-                "pickup_mask","pickup_list","pickup_names","skip_teleport_animation"});
+                "pickup_mask","pickup_list","pickup_names","skip_teleport_animation","fov_enabled","fov_value","fov_preserve_aim","disable_burst_anim","disable_fog" });
             result.addRow(new Object[]{p.getBoolean("enabled",true)?1:0,p.getBoolean("capture",true)?1:0,p.getFloat("mouse_scale",0.02f),p.getFloat("touchpad_gain",0.25f),useProxy?RootProxyService.port:0,useProxy?RootProxyService.token:"",Settings.effective(p,"hide_uid",true)?1:0,p.getBoolean("focus_guard",true)?1:0,Settings.effective(p,"portable_craft",true)?1:0,p.getInt("craft_key",Shortcut.DEFAULT_KEY),p.getInt("craft_meta",0)&Shortcut.META_MASK,Settings.effective(p,"portable_daily",true)?1:0,p.getInt("daily_key",Shortcut.DEFAULT_DAILY_KEY),p.getInt("daily_meta",0)&Shortcut.META_MASK,Settings.GAME.equals(game)&&Settings.effective(p,"qr_login",true)?1:0,Settings.effective(p,"portable_expedition",true)?1:0,p.getInt("expedition_key",Shortcut.DEFAULT_EXPEDITION_KEY),p.getInt("expedition_meta",0)&Shortcut.META_MASK,p.getBoolean("graphics_enabled",false)?1:0,p.getBoolean("render_resolution",false)?1:0,p.getInt("render_width",0),p.getInt("render_height",0),p.getInt("target_fps",0),p.getBoolean("system_fps_unlock",false)?1:0,p.getBoolean("effect_enhance",false)?1:0,p.getInt("veg_percent",100),p.getInt("render_path",3),selected?renderCaptureToken:0L,selected?lookRefreshToken:0L,Settings.effective(p,"skip_team_loading",true)?1:0,p.getBoolean("disable_character_fade",true)?1:0,Settings.effective(p,"no_avatar_switch_cd",false)?1:0,Settings.developerLevel(p),selected&&DeveloperMode.allowed(Settings.developerLevel(p),"unlock_regions")&&android.os.SystemClock.elapsedRealtime()-regionUnlockToken<60000?regionUnlockToken:0L,
-                pickupMask,pickupList,pickupMask==0?"":p.getString(PickupRules.listKey(pickupList),""),
-                Settings.effective(p,"skip_teleport_animation",false)?1:0});
+                pickupMask,pickupList,pickupMask==0?"":p.getString(PickupRules.listKey(pickupList),""),Settings.effective(p,"skip_teleport_animation",false)?1:0,p.getBoolean(VisualSettings.FOV_ENABLED,false)?1:0,p.getFloat(VisualSettings.FOV_VALUE,VisualSettings.FOV_DEFAULT),p.getBoolean(VisualSettings.FOV_PRESERVE_AIM,true)?1:0,p.getBoolean(VisualSettings.BURST_DISABLED,false)?1:0,p.getBoolean(VisualSettings.FOG_DISABLED,false)?1:0});
             return result;
         }
     }
@@ -126,6 +127,9 @@ public final class ConfigProvider extends ContentProvider {
             result.putIntArray("pickupState",lastPickupState);
             result.putIntArray("avatarSwitchState",lastAvatarSwitchState);
             result.putIntArray("avatarSwitchTraceState",lastAvatarSwitchTraceState);
+            result.putIntArray("fovState",lastFovState);
+            result.putIntArray("burstAnimationState",lastBurstAnimationState);
+            result.putIntArray("fogState",lastFogState);
             result.putIntArray("focusState",lastFocusState);result.putIntArray("windowState",lastWindowState);
             result.putIntArray("systemFpsState",lastSystemFpsState);
             return result;
@@ -190,6 +194,9 @@ public final class ConfigProvider extends ContentProvider {
             if("report".equals(method)&&extras!=null){int[] value=extras.getIntArray("pickupState");if(value!=null&&value.length==3)lastPickupState=value;}
             if("report".equals(method)&&extras!=null){int[] value=extras.getIntArray("avatarSwitchState");if(value!=null&&value.length==14)lastAvatarSwitchState=value;}
             if("report".equals(method)&&extras!=null){int[] fade=extras.getIntArray("avatarFadeState");if(fade!=null&&fade.length==8)lastAvatarFadeState=fade;}
+            if("report".equals(method)&&extras!=null){int[] fov=extras.getIntArray("fovState");if(fov!=null&&fov.length==8)lastFovState=fov;}
+            if("report".equals(method)&&extras!=null){int[] burst=extras.getIntArray("burstAnimationState");if(burst!=null&&burst.length==4)lastBurstAnimationState=burst;}
+            if("report".equals(method)&&extras!=null){int[] fog=extras.getIntArray("fogState");if(fog!=null&&fog.length==4)lastFogState=fog;}
             if("report".equals(method)&&extras!=null){
                 int[] value=extras.getIntArray("teleportState");
                 if(value!=null&&value.length==5)lastTeleportState=value;

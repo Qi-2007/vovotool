@@ -56,4 +56,10 @@ public final class NativeBridge {
     public static native int[] avatarSwitchTraceState();
     public static native void configureRegionUnlock(boolean allowed,long token);
     public static native int[] regionUnlockState();
+    public static native void configureFov(boolean enabled,float value,boolean preserveAim);
+    public static native int[] fovState();
+    public static native void configureBurstAnimation(boolean enabled);
+    public static native int[] burstAnimationState();
+    public static native void configureFog(boolean enabled);
+    public static native int[] fogState();
 }

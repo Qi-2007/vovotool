@@ -101,6 +101,9 @@ public final class CaptureController {
             report.putIntArray("pickupState",NativeBridge.pickupState());
             report.putIntArray("avatarSwitchState",NativeBridge.avatarSwitchState());
             report.putIntArray("avatarSwitchTraceState",NativeBridge.avatarSwitchTraceState());
+            report.putIntArray("fovState",NativeBridge.fovState());
+            report.putIntArray("burstAnimationState",NativeBridge.burstAnimationState());
+            report.putIntArray("fogState",NativeBridge.fogState());
             String probe=NativeBridge.renderProbe();if(!"{}".equals(probe)&&!probe.equals(lastRenderProbe)){report.putString("renderProbe",probe);lastRenderProbe=probe;}
             report.putIntArray("qrState",QrLoginBridge.state());
             report.putIntArray("uidState",NativeBridge.uidState());

@@ -30,6 +30,19 @@ void exercise(const profile::Profile& config){
     seed(profile::active->mapMousePins);seed(profile::active->menuMousePins);seed(profile::active->menuTapPins);seed(profile::active->uidPins);
     seed(config.pickupPins);
     seed(config.teleportPins);
+    seed(config.fovPins);seed(config.eventCameraPins);seed(config.fogPins);
+    simulate(0);
+    assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1);
+    for(P rva:{config.fovSetter,config.fovApply}){
+        simulate(rva);
+        assert(tickInstalled&&fovStatus==-1&&burstAnimationStatus==1&&fogStatus==1);
+    }
+    simulate(config.eventCameraHandler);
+    assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==-1&&fogStatus==1);
+    for(P rva:{config.fogUpdate,config.fogUpload}){
+        simulate(rva);
+        assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==-1);
+    }
     simulate(0);
     assert(teleport::status==1&&tickInstalled);
     for(const auto& pin:config.teleportPins){

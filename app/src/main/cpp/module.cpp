@@ -76,6 +76,9 @@ bool classIs(P object,const char* name){
 #include "expedition.hpp"
 #include "daily_claim.hpp"
 #include "graphics.hpp"
+#include "fov.hpp"
+#include "event_camera.hpp"
+#include "fog.hpp"
 #include "photo.hpp"
 #include "look_sensitivity.hpp"
 #include "touch_look.hpp"
@@ -263,6 +266,9 @@ void install(P address){
     }
     installPhoto(address);
     installGraphics(address);
+    installFov(address);
+    installBurstAnimation(address);
+    installFog(address);
     installUid(address);
     installLookFactors(address);
     installTouchLook(address);
@@ -522,4 +528,31 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_avatarS
     values[12]=avatarSwitchToastCaller.load();values[13]=static_cast<jint>(avatarSwitchToasts.load());
     for(int i=0;i<10;i++)values[i+2]=static_cast<jint>(avatarSwitchExitCounts[i].load());
     jintArray result=env->NewIntArray(14);env->SetIntArrayRegion(result,0,14,values);return result;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_qi_vovotool_NativeBridge_configureFov(JNIEnv*,jclass,jboolean active,jfloat value,jboolean preserveAim){
+    fovEnabled=active;fovPreserveAim=preserveAim;
+    if(std::isfinite(value)&&value>=15.f&&value<=170.f)fovValue=value;
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_fovState(JNIEnv* env,jclass){
+    jint values[]={fovStatus.load(),fovEnabled?1:0,static_cast<jint>(fovValue.load()*1000),fovPreserveAim?1:0,
+        static_cast<jint>(fovSetterCalls.load()),static_cast<jint>(fovSetterOverrides.load()),
+        static_cast<jint>(fovApplyCalls.load()),static_cast<jint>(fovApplyOverrides.load())};
+    jintArray result=env->NewIntArray(8);env->SetIntArrayRegion(result,0,8,values);return result;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_qi_vovotool_NativeBridge_configureBurstAnimation(JNIEnv*,jclass,jboolean active){
+    burstAnimationEnabled=active;
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_burstAnimationState(JNIEnv* env,jclass){
+    jint values[]={burstAnimationStatus.load(),burstAnimationEnabled?1:0,
+        static_cast<jint>(burstAnimationCalls.load()),static_cast<jint>(burstAnimationSkipped.load())};
+    jintArray result=env->NewIntArray(4);env->SetIntArrayRegion(result,0,4,values);return result;
+}
+extern "C" JNIEXPORT void JNICALL Java_com_qi_vovotool_NativeBridge_configureFog(JNIEnv*,jclass,jboolean active){
+    fogDisabled=active;
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_com_qi_vovotool_NativeBridge_fogState(JNIEnv* env,jclass){
+    jint values[]={fogStatus.load(),fogDisabled?1:0,
+        static_cast<jint>(fogCalls.load()),static_cast<jint>(fogCleared.load())};
+    jintArray result=env->NewIntArray(4);env->SetIntArrayRegion(result,0,4,values);return result;
 }

@@ -38,7 +38,7 @@ public final class MainActivity extends Activity {
     private DeveloperMode developerMode;
     private android.app.AlertDialog developerDialog;
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private TextView state,rootState,uidState,craftState,dailyState,expeditionState,graphicsState,teamLoadingState,avatarFadeState,avatarSwitchState;
+    private TextView state,rootState,uidState,craftState,dailyState,expeditionState,graphicsState,teamLoadingState,avatarFadeState,avatarSwitchState,fovState,burstAnimationState,fogState;
     private EditText mouse,touchpad;
     private SharedPreferences prefs;
     private Button shortcutButton,dailyShortcutButton,expeditionShortcutButton;
@@ -143,6 +143,8 @@ public final class MainActivity extends Activity {
         text(layout,"在大世界快速切人，并移除头像倒计时。极快连按仍可能被游戏服务器拒绝。",14);
         avatarSwitchState=text(layout,"切人冷却功能等待游戏连接",14);
         addPickupCard(card(categories[3]));
+        TextView[] visualStates=VisualSettings.add(this,categories[3],prefs,ui);
+        fovState=visualStates[0];burstAnimationState=visualStates[1];fogState=visualStates[2];
         layout=card(categories[4]);
         text(layout,"红圈解锁",22);
         text(layout,"解除新手限制（47）、大世界限制（48）及至冬区域限制（7058）。",14);
@@ -543,6 +545,9 @@ public final class MainActivity extends Activity {
             }
         }else expeditionState.setText("探索派遣等待游戏连接");
         graphicsState.setText(GraphicsSettings.status(ConfigProvider.lastGraphicsState,ConfigProvider.lastRenderState,ConfigProvider.lastSystemFpsState,prefs.getBoolean("system_fps_unlock",false),fresh));
+        fovState.setText(VisualSettings.fovStatus(ConfigProvider.lastFovState));
+        burstAnimationState.setText(VisualSettings.burstStatus(ConfigProvider.lastBurstAnimationState));
+        fogState.setText(VisualSettings.fogStatus(ConfigProvider.lastFogState));
         rootState.setText(RootProxyService.status);handler.postDelayed(this,1000);
     }};
     private void refreshRegionUnlock(boolean fresh){

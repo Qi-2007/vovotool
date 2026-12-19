@@ -26,6 +26,9 @@ final class GameConfiguration {
         NativeBridge.configureCraft(flag(c,"portable_craft"));
         NativeBridge.configureDaily(flag(c,"portable_daily"));
         NativeBridge.configureExpedition(flag(c,"portable_expedition"));
+        NativeBridge.configureFov(flag(c,"fov_enabled"),c.getFloat(c.getColumnIndexOrThrow("fov_value")),flag(c,"fov_preserve_aim"));
+        NativeBridge.configureBurstAnimation(flag(c,"disable_burst_anim"));
+        NativeBridge.configureFog(flag(c,"disable_fog"));
         GraphicsSettings.configure(context,c);
         applyPickup(c);
     }

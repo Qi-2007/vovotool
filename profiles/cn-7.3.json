@@ -7,7 +7,8 @@
   "slots": {
     "singletonRoot": "0x15cce5e8",
     "menuTapDownTypeSlot": "0x15ceecb8",
-    "menuTapClickTypeSlot": "0x15ceecc8"
+    "menuTapClickTypeSlot": "0x15ceecc8",
+    "fogSettingsSlot": "0x16268e48"
   },
   "layout": {
     "rootManager": "0x9110",
@@ -125,7 +126,9 @@
     "buttonClick": "0xd8",
     "transmitEventId": "0x1c",
     "transmitMode": "0x70",
-    "transmitCloseDelay": "0xa0"
+    "transmitCloseDelay": "0xa0",
+    "fogRenderFlag": "0xd80",
+    "fogMode": "0xd84"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -652,6 +655,37 @@
       "name": "pickupPress",
       "rva": 313420656,
       "bytes": "fe57bea9f44f01a9f30300aa9ad34597"
+    }
+  ],
+  "fov": [
+    {
+      "name": "fovSetter",
+      "rva": 283814812,
+      "bytes": "e00100b4080840f9a80100b46966a852"
+    },
+    {
+      "name": "fovApply",
+      "rva": 132759364,
+      "bytes": "ee0f18fced33016deb2b026de923036d"
+    }
+  ],
+  "eventCamera": [
+    {
+      "name": "eventCameraHandler",
+      "rva": 199025940,
+      "bytes": "fe0f1cf8f85f01a9f65702a9f44f03a9"
+    }
+  ],
+  "fog": [
+    {
+      "name": "fogUpdate",
+      "rva": 204230288,
+      "bytes": "fe0f1ef8f44f01a9e8cd04d0f30300aa"
+    },
+    {
+      "name": "fogUpload",
+      "rva": 88689592,
+      "bytes": "ffc302d1ea2b00fde9a3056dfe3700f9"
     }
   ],
   "teleport": [
