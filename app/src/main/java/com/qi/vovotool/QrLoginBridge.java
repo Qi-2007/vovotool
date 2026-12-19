@@ -28,9 +28,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.json.JSONObject;
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
 
 /** QR authorization is exchanged and validated by the game's existing passport SDK. */
 final class QrLoginBridge {
@@ -55,42 +52,42 @@ final class QrLoginBridge {
     }
     static void install(ClassLoader loader){
         try{
-            Class<?> manager=XposedHelpers.findClass("com.miHoYo.sdk.platform.module.login.LoginManager",loader);
+            Class<?> manager=ModuleReflection.findClass("com.miHoYo.sdk.platform.module.login.LoginManager",loader);
             tokenLogin=manager.getDeclaredMethod("autoLogin",String.class,String.class,String.class);
-            Class<?> presenter=XposedHelpers.findClass("com.miHoYo.sdk.platform.module.login.NewAutoLoginPresenter",loader);
-            XposedBridge.hookAllMethods(presenter,"passportStartVerify",new XC_MethodHook(){
-                @Override protected void beforeHookedMethod(MethodHookParam p){
+            Class<?> presenter=ModuleReflection.findClass("com.miHoYo.sdk.platform.module.login.NewAutoLoginPresenter",loader);
+            HookBridge.hookAllMethods(presenter,"passportStartVerify",new HookBridge.Callback(){
+                @Override void before(HookBridge.Call p){
                     QrDialog dialog=qrVerification.get();if(dialog==null)return;
                     try{
-                        Object internal=XposedHelpers.callStaticMethod(XposedHelpers.findClass("com.miHoYo.sdk.platform.MDKInternal",loader),"passportPlatform");
-                        XposedBridge.log("vovotool QR SDK passport module present="+(internal!=null));
+                        Object internal=ModuleReflection.callStaticMethod(ModuleReflection.findClass("com.miHoYo.sdk.platform.MDKInternal",loader),"passportPlatform");
+                        HookBridge.log("vovotool QR SDK passport module present="+(internal!=null));
                         if(internal==null){
                             // The legacy SDK verifies this token normally when no passport module is loaded.
-                            XposedHelpers.callMethod(p.thisObject,"startVerify",p.args[0],p.args[1]);
+                            ModuleReflection.callMethod(p.thisObject,"startVerify",p.args[0],p.args[1]);
                         }else{
                             // loginCheck() ignores the supplied QR account and checks cached credentials.
                             // Use the real token-login API with the original MDK continuation instead.
-                            Class<?> continuation=XposedHelpers.findClass("com.miHoYo.sdk.platform.module.login.NewAutoLoginPresenter$passportStartVerify$1",loader);
-                            Object callback=XposedHelpers.newInstance(continuation,p.thisObject,p.args[1]);
-                            Object account=p.args[0];int uid=Integer.parseInt((String)XposedHelpers.callMethod(account,"getUid"));
-                            String token=(String)XposedHelpers.callMethod(account,"getToken");
+                            Class<?> continuation=ModuleReflection.findClass("com.miHoYo.sdk.platform.module.login.NewAutoLoginPresenter$passportStartVerify$1",loader);
+                            Object callback=ModuleReflection.newInstance(continuation,p.thisObject,p.args[1]);
+                            Object account=p.args[0];int uid=Integer.parseInt((String)ModuleReflection.callMethod(account,"getUid"));
+                            String token=(String)ModuleReflection.callMethod(account,"getToken");
                             Credential credential=dialog.credential;
                             if(credential!=null&&credential.v2){
                                 if(credential.mid.isEmpty())throw new IllegalStateException();
-                                Object passportAccount=XposedHelpers.newInstance(XposedHelpers.findClass("com.mihoyo.platform.account.sdk.bean.Account",loader));
-                                XposedHelpers.callMethod(passportAccount,"setAid",Integer.toString(uid));
-                                XposedHelpers.callMethod(passportAccount,"setMid",credential.mid);
-                                XposedHelpers.callMethod(passportAccount,"setTokenStr",token);
-                                Class<?> types=XposedHelpers.findClass("com.mihoyo.platform.account.sdk.constant.TokenType",loader);
-                                Object accountType=XposedHelpers.getStaticObjectField(types,"TOKEN_TYPE_STOKEN");
-                                XposedHelpers.callMethod(passportAccount,"setTokenType",XposedHelpers.callMethod(accountType,"getType"));
-                                Class<?> passportManager=XposedHelpers.findClass("com.mihoyo.platform.account.sdk.login.LoginManager",loader);
-                                XposedHelpers.callMethod(XposedHelpers.getStaticObjectField(passportManager,"INSTANCE"),"loginVerify",dialog.session.activity,passportAccount,callback,false);
+                                Object passportAccount=ModuleReflection.newInstance(ModuleReflection.findClass("com.mihoyo.platform.account.sdk.bean.Account",loader));
+                                ModuleReflection.callMethod(passportAccount,"setAid",Integer.toString(uid));
+                                ModuleReflection.callMethod(passportAccount,"setMid",credential.mid);
+                                ModuleReflection.callMethod(passportAccount,"setTokenStr",token);
+                                Class<?> types=ModuleReflection.findClass("com.mihoyo.platform.account.sdk.constant.TokenType",loader);
+                                Object accountType=ModuleReflection.getStaticObjectField(types,"TOKEN_TYPE_STOKEN");
+                                ModuleReflection.callMethod(passportAccount,"setTokenType",ModuleReflection.callMethod(accountType,"getType"));
+                                Class<?> passportManager=ModuleReflection.findClass("com.mihoyo.platform.account.sdk.login.LoginManager",loader);
+                                ModuleReflection.callMethod(ModuleReflection.getStaticObjectField(passportManager,"INSTANCE"),"loginVerify",dialog.session.activity,passportAccount,callback,false);
                             }else{
-                                Class<?> porte=XposedHelpers.findClass("com.mihoyo.platform.account.sdk.Porte",loader);
-                                Class<?> callbackType=XposedHelpers.findClass("com.mihoyo.platform.account.sdk.callback.ILoginCallback",loader);
+                                Class<?> porte=ModuleReflection.findClass("com.mihoyo.platform.account.sdk.Porte",loader);
+                                Class<?> callbackType=ModuleReflection.findClass("com.mihoyo.platform.account.sdk.callback.ILoginCallback",loader);
                                 Method login=porte.getMethod("loginByGameToken",Activity.class,int.class,String.class,Integer.class,Integer.class,String.class,boolean.class,callbackType);
-                                login.invoke(XposedHelpers.getStaticObjectField(porte,"INSTANCE"),dialog.session.activity,uid,token,null,null,null,false,callback);
+                                login.invoke(ModuleReflection.getStaticObjectField(porte,"INSTANCE"),dialog.session.activity,uid,token,null,null,null,false,callback);
                             }
                         }
                         p.setResult(null);
@@ -98,31 +95,31 @@ final class QrLoginBridge {
                 }
             });
             for(String step:new String[]{"startVerify","verifyToken","check","passportStartVerify","goRealNameOrSuccess","closeLoading"}){
-                XposedBridge.hookAllMethods(presenter,step,new XC_MethodHook(){
-                    @Override protected void afterHookedMethod(MethodHookParam p){
-                        if(phase==4)XposedBridge.log("vovotool QR SDK step="+p.method.getName()+" failed="+p.hasThrowable());
+                HookBridge.hookAllMethods(presenter,step,new HookBridge.Callback(){
+                    @Override void after(HookBridge.Call p){
+                        if(phase==4)HookBridge.log("vovotool QR SDK step="+p.method.getName()+" failed="+p.hasThrowable());
                     }
                 });
             }
-            Class<?> continuation=XposedHelpers.findClass("com.miHoYo.sdk.platform.module.login.NewAutoLoginPresenter$passportStartVerify$1",loader);
-            XposedBridge.hookAllMethods(continuation,"onFailed",new XC_MethodHook(){
-                @Override protected void beforeHookedMethod(MethodHookParam p){
+            Class<?> continuation=ModuleReflection.findClass("com.miHoYo.sdk.platform.module.login.NewAutoLoginPresenter$passportStartVerify$1",loader);
+            HookBridge.hookAllMethods(continuation,"onFailed",new HookBridge.Callback(){
+                @Override void before(HookBridge.Call p){
                     if(phase==4){sdkCode=(Integer)p.args[0];phase=-3;Session session=active;if(session!=null&&session.qr!=null)session.qr.authenticating=false;}
                 }
             });
-            XposedBridge.hookAllMethods(manager,"login",new XC_MethodHook(){
-                @Override protected void beforeHookedMethod(MethodHookParam p){
+            HookBridge.hookAllMethods(manager,"login",new HookBridge.Callback(){
+                @Override void before(HookBridge.Call p){
                     if(p.args.length==1&&p.args[0]!=null){completedCallback=null;pendingManager=p.thisObject;pendingCallback=p.args[0];}
                 }
             });
-            XposedBridge.hookAllMethods(manager,"setCallback",new XC_MethodHook(){
-                @Override protected void afterHookedMethod(MethodHookParam p){
+            HookBridge.hookAllMethods(manager,"setCallback",new HookBridge.Callback(){
+                @Override void after(HookBridge.Call p){
                     if(p.args.length==1){completedCallback=null;pendingManager=p.thisObject;pendingCallback=p.args[0];}
                 }
             });
             for(String event:new String[]{"loginResult","loginFailed","loginCancel"}){
-                XposedBridge.hookAllMethods(manager,event,new XC_MethodHook(){
-                    @Override protected void afterHookedMethod(MethodHookParam p){
+                HookBridge.hookAllMethods(manager,event,new HookBridge.Callback(){
+                    @Override void after(HookBridge.Call p){
                         Session session=active;if(session==null||session.porte!=p.thisObject)return;
                         if(p.method.getName().equals("loginResult")){
                             if(session.qr!=null&&session.qr.authenticating){phase=5;return;}
@@ -132,15 +129,15 @@ final class QrLoginBridge {
                     }
                 });
             }
-            XposedHelpers.findAndHookMethod(Activity.class,"onResume",new XC_MethodHook(){
-                @Override protected void afterHookedMethod(MethodHookParam p){
+            HookBridge.hook(Activity.class.getDeclaredMethod("onResume"),new HookBridge.Callback(){
+                @Override void after(HookBridge.Call p){
                     Activity activity=(Activity)p.thisObject;
                     if(!activity.getClass().getName().equals("com.miHoYo.sdk.platform.SdkActivity")||!configured(activity))return;
                     activity.getWindow().getDecorView().post(()->{
                         try{
                             Object owner=pendingManager;
-                            if(owner==null)owner=XposedHelpers.callStaticMethod(manager,"getInstance");
-                            Object callback=XposedHelpers.callMethod(owner,"getCallback");
+                            if(owner==null)owner=ModuleReflection.callStaticMethod(manager,"getInstance");
+                            Object callback=ModuleReflection.callMethod(owner,"getCallback");
                             if(callback==null||callback==completedCallback)return;
                             Session session=active;
                             if(session==null||!session.valid()||session.originalCallback!=callback){
@@ -153,29 +150,29 @@ final class QrLoginBridge {
                 }
             });
             installed=1;
-        }catch(Throwable e){installed=-1;XposedBridge.log("vovotool QR bridge unavailable: "+e.getClass().getSimpleName());}
+        }catch(Throwable e){installed=-1;HookBridge.log("vovotool QR bridge unavailable: "+e.getClass().getSimpleName());}
     }
     private static void watchSuccess(Object callback){
         for(Class<?> type=callback.getClass();type!=Object.class&&type!=null;type=type.getSuperclass()){
             if(!successHooks.add(type))continue;
-            XposedBridge.hookAllMethods(type,"onSuccess",new XC_MethodHook(){
-                @Override protected void afterHookedMethod(MethodHookParam p){
+            HookBridge.hookAllMethods(type,"onSuccess",new HookBridge.Callback(){
+                @Override void after(HookBridge.Call p){
                     Session session=active;
                     if(p.hasThrowable()||session==null||session.originalCallback!=p.thisObject||session.qr==null||!session.qr.authenticating)return;
                     completedCallback=p.thisObject;pendingCallback=null;phase=5;
                     session.finish();
                     main.post(()->{
                         try{
-                            XposedHelpers.callMethod(session.porte,"closeLoginUI");
-                            Class<?> stackClass=XposedHelpers.findClass("com.mihoyo.combo.plugin.ui.UIStack",session.loader);
-                            Object stack=XposedHelpers.getStaticObjectField(stackClass,"INSTANCE");
+                            ModuleReflection.callMethod(session.porte,"closeLoginUI");
+                            Class<?> stackClass=ModuleReflection.findClass("com.mihoyo.combo.plugin.ui.UIStack",session.loader);
+                            Object stack=ModuleReflection.getStaticObjectField(stackClass,"INSTANCE");
                             String page="Login.AccountListLogin";
-                            if((Boolean)XposedHelpers.callMethod(stack,"contains",page)){
-                                Object ui=XposedHelpers.getStaticObjectField(XposedHelpers.findClass("com.mihoyo.combo.plugin.ui.ReplaceableUIManager",session.loader),"INSTANCE");
-                                XposedHelpers.callMethod(ui,"closeUserInterface",page);
+                            if((Boolean)ModuleReflection.callMethod(stack,"contains",page)){
+                                Object ui=ModuleReflection.getStaticObjectField(ModuleReflection.findClass("com.mihoyo.combo.plugin.ui.ReplaceableUIManager",session.loader),"INSTANCE");
+                                ModuleReflection.callMethod(ui,"closeUserInterface",page);
                             }
-                            XposedBridge.log("vovotool QR login completed; SDK login pages closed");
-                        }catch(Throwable e){XposedBridge.log("vovotool QR login UI close failed: "+e.getClass().getSimpleName());}
+                            HookBridge.log("vovotool QR login completed; SDK login pages closed");
+                        }catch(Throwable e){HookBridge.log("vovotool QR login UI close failed: "+e.getClass().getSimpleName());}
                     });
                 }
             });
@@ -263,7 +260,7 @@ final class QrLoginBridge {
                     else if("Confirmed".equals(state)){
                         JSONObject payload=query.getJSONObject("payload");if(!"Account".equals(payload.optString("proto")))throw new IllegalStateException();
                         Credential credential=new Credential(new JSONObject(payload.getString("raw")));
-                        XposedBridge.log("vovotool QR credential v2="+credential.v2+" hasMid="+!credential.mid.isEmpty());
+                        HookBridge.log("vovotool QR credential v2="+credential.v2+" hasMid="+!credential.mid.isEmpty());
                         main.post(()->authenticate(job,credential));return;
                     }
                 }
@@ -272,7 +269,7 @@ final class QrLoginBridge {
                 Throwable cause=e;while(cause.getCause()!=null&&cause.getCause()!=cause)cause=cause.getCause();
                 phase=-1;sdkCode=cause instanceof QrRequestException?((QrRequestException)cause).code:0;
                 String reason=cause instanceof QrRequestException?"接口 "+sdkCode+" "+cause.getMessage():cause.getClass().getSimpleName();
-                XposedBridge.log("vovotool QR "+stage+": "+reason);
+                HookBridge.log("vovotool QR "+stage+": "+reason);
                 status(job,stage+"失败（"+reason+"），请刷新重试");
             }}
         }
@@ -290,14 +287,14 @@ final class QrLoginBridge {
         final int code;QrRequestException(int code,String message){super(message);this.code=code;}
     }
     private static Map<String,String> sdkHeaders(ClassLoader loader){
-        Class<?> client=XposedHelpers.findClass("com.mihoyo.combo.common.ComboNetClient",loader);
-        Object companion=XposedHelpers.getStaticObjectField(client,"Companion");
-        Map<?,?> common=(Map<?,?>)XposedHelpers.callMethod(companion,"getHttpHeader");
+        Class<?> client=ModuleReflection.findClass("com.mihoyo.combo.common.ComboNetClient",loader);
+        Object companion=ModuleReflection.getStaticObjectField(client,"Companion");
+        Map<?,?> common=(Map<?,?>)ModuleReflection.callMethod(companion,"getHttpHeader");
         Map<String,String> headers=new java.util.HashMap<>();
         for(String key:new String[]{"x-rpc-sys_version","x-rpc-device_model","x-rpc-device_name","x-rpc-client_type","x-rpc-channel_id","x-rpc-mdk_version","x-rpc-channel_version","x-rpc-sdk_version","x-rpc-language","x-rpc-device_id","x-rpc-app_id","x-rpc-game_biz","x-rpc-device_fp","x-rpc-lifecycle_id"}){
             Object value=common.get(key);if(value instanceof String)headers.put(key,(String)value);
         }
-        XposedBridge.log("vovotool QR SDK header names="+headers.keySet());
+        HookBridge.log("vovotool QR SDK header names="+headers.keySet());
         return headers;
     }
     private static JSONObject request(String action,JSONObject body,Map<String,String> headers)throws Exception{
@@ -325,8 +322,8 @@ final class QrLoginBridge {
     }
 
     private static Bitmap qrBitmap(String value,ClassLoader loader)throws Exception{
-        Class<?> format=XposedHelpers.findClass("com.google.zxing.BarcodeFormat",loader);Object qr=format.getField("QR_CODE").get(null);
-        Object writer=XposedHelpers.findClass("com.google.zxing.qrcode.QRCodeWriter",loader).getDeclaredConstructor().newInstance();
+        Class<?> format=ModuleReflection.findClass("com.google.zxing.BarcodeFormat",loader);Object qr=format.getField("QR_CODE").get(null);
+        Object writer=ModuleReflection.findClass("com.google.zxing.qrcode.QRCodeWriter",loader).getDeclaredConstructor().newInstance();
         Object matrix=writer.getClass().getMethod("encode",String.class,format,int.class,int.class).invoke(writer,value,qr,520,520);
         Method get=matrix.getClass().getMethod("get",int.class,int.class);int[] pixels=new int[520*520];
         for(int y=0;y<520;y++)for(int x=0;x<520;x++)pixels[y*520+x]=(Boolean)get.invoke(matrix,x,y)?Color.BLACK:Color.WHITE;

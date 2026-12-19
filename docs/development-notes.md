@@ -23,15 +23,15 @@
 
 | 环境 | 工具链 |
 | --- | --- |
-| Windows 便携环境 | 项目同级的 `toolchain/` 和 `downloads/`。`setup_toolchain.py` 准备 JDK 21、Android 平台 35、Build Tools 35.0.0、NDK r27c 和编译用的 Xposed API 82。 |
+| Windows 便携环境 | 项目同级的 `toolchain/` 和 `downloads/`。`setup_toolchain.py` 准备 JDK 21、Android 平台 35、Build Tools 35.0.0、NDK r27c 和编译用的 libxposed 102.0.0。 |
 | Windows CI | `--system-sdk` 从 `JAVA_HOME` 和 `ANDROID_HOME` 读取 JDK 和 SDK。Xposed API 用 `python tools/setup_toolchain.py --xposed-only` 准备。 |
-| Linux | `python3 tools/build_linux.py` 沿用 `VOVOTOOL_TC`，默认目录为 `~/work/toolchain-linux`。目录包含 `android-15/`、`android-35/android.jar`、`api-82.jar` 和 `android-ndk-r27c/`。`--skip-native` 仅供验证 Java 和资源，生成的 APK 不含原生库。 |
+| Linux | `python3 tools/build_linux.py` 沿用 `VOVOTOOL_TC`，默认目录为 `~/work/toolchain-linux`。目录包含 `android-15/`、`android-35/android.jar` 和 `android-ndk-r27c/`。用 `python3 tools/setup_toolchain.py --xposed-only` 获取编译依赖。`--skip-native` 仅供验证 Java 和资源，生成的 APK 不含原生库。 |
 
 构建会检查两份区服配置与生成的头文件是否同步。输出保存在 `dist/`。本地构建使用 `signing/debug.keystore`，缺失时自动生成开发密钥。覆盖安装前请对照[签名说明](../README.md#github-自动编译)。替换图标时更新根目录的 `logo.png`，再运行 [generate_icons.ps1](../tools/generate_icons.ps1) 生成各密度资源。
 
 ## 首次配置读取
 
-[XposedEntry](../app/src/main/java/com/qi/vovotool/XposedEntry.java) 在游戏主进程加载时调用 `FeatureRegistry.loadInitial`。应用刚启动时只尝试读配置。游戏界面恢复后，[CaptureController](../app/src/main/java/com/qi/vovotool/CaptureController.java) 约每秒读取一次配置，并上报运行状态。
+[现代入口](../app/src/modern/java/com/qi/vovotool/XposedEntry.java) 与[兼容入口](../app/src/legacy/java/com/qi/vovotool/XposedEntry.java) 共用 [ModuleHooks](../app/src/main/java/com/qi/vovotool/ModuleHooks.java)。游戏主进程取得应用上下文后加载原生库并调用 `FeatureRegistry.loadInitial`。应用刚启动时只尝试读配置。游戏界面恢复后，[CaptureController](../app/src/main/java/com/qi/vovotool/CaptureController.java) 约每秒读取一次配置，并上报运行状态。
 
 如果日志出现 `Failed to find provider info for com.qi.vovotool.config`，先检查是否只有设备重启后的第一次启动失败。系统的跨应用可见性限制可能让游戏暂时找不到配置服务。此时游戏通过无界面的 `ConfigurationBootstrapActivity` 恢复配置 URI 读取授权，随后由轮询重读。两次唤起至少间隔 5 秒，`Application.attach` 阶段不会消耗这次重试机会。
 

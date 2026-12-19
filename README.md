@@ -33,13 +33,15 @@
 
 | 项目 | 要求 |
 | --- | --- |
-| Android | 8.0 及以上，ARM64 |
-| 模块框架 | 已配置 LSPosed |
+| Android | ARM64。新版建议 Android 9 及以上，兼容版保留 Android 8.0 的最低安装要求 |
+| 模块框架 | 默认包需要支持现代 Xposed API 101 或更高版本的框架。仅支持旧版接口时选用 Legacy 包 |
 | 游戏 | 原神国服 `com.miHoYo.Yuanshen` 或国际服 `com.miHoYo.GenshinImpact` |
 | 当前适配版本 | `7.3.0_49735282_49816948` |
 | 图形设置 | 分辨率与特效增强使用 Vulkan 渲染路径 |
 
 ### 使用方法
+
+从 0.1.41 起，默认包使用 [libxposed 102](https://github.com/libxposed/api)。如果框架仅支持旧版 Xposed 接口，或使用 API 100 时代的框架，请选择文件名以 `-legacy.apk` 结尾的兼容版。两个包的包名相同，一次安装一个即可。切换版本后请重新确认模块启用状态与作用域，并重启目标应用。
 
 1. 安装沃沃头 APK。
 2. 在 LSPosed 中启用「沃沃头」，作用域勾选「原神」。
@@ -113,7 +115,7 @@ python tools/setup_toolchain.py
 python tools/build.py
 ```
 
-构建产物位于 `dist/`。新增功能和选择构建版本请参阅[功能模块指南](docs/feature-modules.md)。工具链与历史适配记录见[开发文档](docs/development-notes.md)。
+构建产物位于 `dist/`。默认构建和 GitHub Actions 均生成现代 API 包。兼容包的依赖与构建命令见 [Xposed 接口选择](docs/feature-modules.md#xposed-接口选择)。工具链与历史适配记录见[开发文档](docs/development-notes.md)。
 
 反馈问题时，请附上设备型号、Android 版本、原神版本、模块版本、复现步骤，以及相关截图或 LSPosed 日志。
 

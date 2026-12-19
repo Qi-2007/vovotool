@@ -10,15 +10,18 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 
-from edition import Edition
+from edition import Edition, LIBXPOSED_VERSION, XPOSED_JARS, add_xposed_argument, valid_xposed_jar
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / "app/src/main"
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+XPOSED_RES = "META-INF/xposed/"
+LEGACY_ASSETS = {"assets/xposed_init": "java_init.list", "assets/native_init": "native_init.list"}
 
 
-def toolchain(linux, system_sdk):
+def toolchain(linux, system_sdk, xposed_api="modern"):
     """Return JDK bin, Android build tools, platform jar, Xposed API and LLVM bin."""
-    api = ROOT / "app/libs/api-82.jar"
+    api = ROOT / "app/libs" / XPOSED_JARS[xposed_api]
     if system_sdk:
         sdk = Path(os.environ["ANDROID_HOME"])
         jdk = Path(os.environ["JAVA_HOME"]) / "bin"
@@ -31,7 +34,8 @@ def toolchain(linux, system_sdk):
         tools = tc / "android-15"
         platform = tc / "android-35/android.jar"
         ndk = tc / "android-ndk-r27c"
-        api = tc / "api-82.jar"
+        if xposed_api == "legacy" and not api.is_file():
+            api = tc / api.name
     else:
         tc = ROOT.parent / "toolchain"
         jdk = next((tc / "jdk-21").glob("*/bin/java.exe")).parent
@@ -39,7 +43,65 @@ def toolchain(linux, system_sdk):
         platform = tc / "platform-35/android-35/android.jar"
         ndk = tc / "ndk-27/android-ndk-r27c"
     host = "linux-x86_64" if linux else "windows-x86_64"
+    if not valid_xposed_jar(api, xposed_api):
+        raise SystemExit(f"Missing or invalid {api}. Run python tools/setup_toolchain.py "
+                         f"--xposed-only --xposed-api {xposed_api}")
     return jdk, tools, platform, api, ndk / "toolchains/llvm/prebuilt" / host / "bin"
+
+
+def module_resources(run, edition, aapt):
+    """Use the modern lists as the single source of entry points and scope for both formats."""
+    path = MAIN / "AndroidManifest.xml"
+    manifest = ET.parse(path)
+    package = manifest.getroot().attrib["package"]
+    version = manifest.getroot().attrib[ANDROID + "versionName"]
+    app = manifest.find("application")
+    if any(node.get(ANDROID + "name", "").startswith("xposed") for node in app.findall("meta-data")):
+        raise RuntimeError("The shared manifest must not declare legacy Xposed metadata")
+
+    folder = edition.src / "modern/resources" / XPOSED_RES
+    names = ("java_init.list", "native_init.list", "module.prop", "scope.list")
+    files = {name: (folder / name).read_text(encoding="utf8").strip() for name in names}
+    if files["java_init.list"] != package + ".XposedEntry" or files["native_init.list"] != "libgipc.so":
+        raise RuntimeError("Invalid Java or native Xposed entry")
+    scope = files["scope.list"].splitlines()
+    packages = {node.attrib[ANDROID + "name"] for node in manifest.findall("queries/package")}
+    if not scope or len(scope) != len(set(scope)) or not set(scope) <= packages:
+        raise RuntimeError("Empty, duplicate or unknown Xposed scope")
+
+    if edition.xposed_api == "modern":
+        props = dict(line.split("=", 1) for line in files["module.prop"].splitlines())
+        if (props.get("targetApiVersion") != LIBXPOSED_VERSION.split(".")[0]
+                or props.get("minApiVersion") != "101"):
+            raise RuntimeError("Unexpected libxposed API range")
+        entries = {XPOSED_RES + name: (value + "\n").encode() for name, value in files.items()}
+        return package, version, path, [], entries
+
+    # Only the legacy build adds the old application metadata and scope resource.
+    ET.register_namespace("android", ANDROID[1:-1])
+    for name, value in (("xposedmodule", "true"), ("xposeddescription", app.attrib[ANDROID + "description"]),
+                        ("xposedminversion", "93"), ("xposedscope", "@array/xposed_scope")):
+        attribute = "resource" if name == "xposedscope" else "value"
+        ET.SubElement(app, "meta-data", {ANDROID + "name": name, ANDROID + attribute: value})
+    path = edition.build / "AndroidManifest.xml"
+    manifest.write(path, encoding="utf-8", xml_declaration=True)
+    res = edition.build / "generated/res"
+    (res / "values").mkdir(parents=True, exist_ok=True)
+    root = ET.Element("resources")
+    array = ET.SubElement(root, "string-array", name="xposed_scope")
+    for item in scope:
+        ET.SubElement(array, "item").text = item
+    ET.ElementTree(root).write(res / "values/arrays.xml", encoding="utf-8")
+    compiled = edition.build / "legacy-scope.zip"
+    run(aapt, "compile", "--dir", res, "-o", compiled)
+    entries = {asset: (files[name] + "\n").encode() for asset, name in LEGACY_ASSETS.items()}
+    return package, version, path, [compiled], entries
+
+
+def verify_module_entries(archive, expected):
+    entries = [name for name in archive.namelist() if name.startswith(XPOSED_RES) or name in LEGACY_ASSETS]
+    if sorted(entries) != sorted(expected) or any(archive.read(k) != v for k, v in expected.items()):
+        raise RuntimeError("Missing, duplicate or mixed Xposed metadata")
 
 
 def clean_directory(build, name):
@@ -79,7 +141,7 @@ def compile_java(run, edition, jdk, tools, platform, api, exe, package):
         for path in classes.rglob("*.class"):
             z.write(path, path.relative_to(classes).as_posix())
         namespace = package.replace(".", "/") + "/"
-        if namespace + "MainActivity.class" not in z.namelist() or not all(
+        if not {namespace + "MainActivity.class", namespace + "XposedEntry.class"} <= set(z.namelist()) or not all(
                 name.startswith(namespace) for name in z.namelist()):
             raise RuntimeError("Unexpected Java classes or missing MainActivity")
     dex = clean_directory(build, "dex")
@@ -104,14 +166,15 @@ def sign_apk(run, jdk, tools, exe, aligned, apk):
 def main(linux=sys.platform.startswith("linux")):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edition", choices=("public", "internal"), default="public")
+    add_xposed_argument(parser)
     parser.add_argument("--system-sdk", action="store_true", help="Use JAVA_HOME and ANDROID_HOME")
     if linux:
         parser.add_argument("--skip-native", action="store_true", help="Build Java and resources only")
     options = parser.parse_args()
-    edition = Edition(ROOT, options.edition)
+    edition = Edition(ROOT, options.edition, options.xposed_api)
     build = edition.build
     build.mkdir(parents=True, exist_ok=True)
-    jdk, tools, platform, api, llvm = toolchain(linux, options.system_sdk)
+    jdk, tools, platform, api, llvm = toolchain(linux, options.system_sdk, options.xposed_api)
     exe = "" if linux else ".exe"
     env = dict(os.environ, JAVA_HOME=str(jdk.parent), PATH=str(jdk) + os.pathsep + os.environ["PATH"],
                JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -Duser.language=en -Duser.country=US")
@@ -120,17 +183,14 @@ def main(linux=sys.platform.startswith("linux")):
         print("Running", Path(args[0]).name, flush=True)
         subprocess.run([str(a) for a in args], check=True, env=env, cwd=ROOT)
 
-    manifest = MAIN / "AndroidManifest.xml"
-    attributes = ET.parse(manifest).getroot().attrib
-    package = attributes["package"]
-    version = attributes["{http://schemas.android.com/apk/res/android}versionName"]
+    aapt = tools / f"aapt2{exe}"
+    package, version, manifest, extras, entries = module_resources(run, edition, aapt)
     run(sys.executable, ROOT / "tools/generate_profile.py", "--check")
     libs = () if linux and options.skip_native else compile_native(run, edition, llvm, exe)
     resources = build / "resources.zip"
     unsigned = build / "unsigned.apk"
-    aapt = tools / f"aapt2{exe}"
     run(aapt, "compile", "--dir", MAIN / "res", "-o", resources)
-    run(aapt, "link", "-o", unsigned, "-I", platform, "--manifest", manifest, resources)
+    run(aapt, "link", "-o", unsigned, "-I", platform, "--manifest", manifest, resources, *extras)
     dex = compile_java(run, edition, jdk, tools, platform, api, exe, package)
     with zipfile.ZipFile(unsigned, "a") as z:
         for path in dex.glob("*.dex"):
@@ -138,19 +198,18 @@ def main(linux=sys.platform.startswith("linux")):
         for path in (MAIN / "assets").rglob("*"):
             if path.is_file():
                 z.write(path, path.relative_to(MAIN).as_posix())
+        for name, data in entries.items():
+            z.writestr(name, data)
         for path in libs:
             z.write(path, "lib/arm64-v8a/" + path.name, compress_type=zipfile.ZIP_STORED)
     aligned = build / "aligned.apk"
     run(tools / f"zipalign{exe}", "-f", "-P", "16", "4", unsigned, aligned)
-    suffix = "-linuxbuild" if linux else ""
+    suffix = ("-legacy" if options.xposed_api == "legacy" else "") + ("-linuxbuild" if linux else "")
     apk = ROOT / "dist" / f"vovotool-{version}{edition.suffix}-arm64{suffix}.apk"
     apk.parent.mkdir(exist_ok=True)
     sign_apk(run, jdk, tools, exe, aligned, apk)
     with zipfile.ZipFile(apk) as z:
-        if z.read("assets/xposed_init").decode().strip() != package + ".XposedEntry":
-            raise RuntimeError("Invalid Xposed entry")
-        if z.read("assets/native_init").strip() != b"libgipc.so":
-            raise RuntimeError("Invalid native entry")
+        verify_module_entries(z, entries)
         expected = {"lib/arm64-v8a/" + path.name for path in libs}
         if {n for n in z.namelist() if n.endswith(".so")} != expected or any(
                 not z.getinfo(n).file_size for n in expected):

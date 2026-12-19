@@ -36,7 +36,7 @@
 
 ## 构建版本
 
-`python tools/build.py` 默认构建公开版，等价于 `python tools/build.py --edition public`。Linux 脚本 `tools/build_linux.py` 支持相同选项。公开版只扫描 `app/src/main/java`，构建脚本在构建目录生成空的 `EditionFeatures.register`。
+`python tools/build.py` 默认构建公开版，等价于 `python tools/build.py --edition public`。Linux 脚本 `tools/build_linux.py` 支持相同选项。公开版编译 `app/src/main/java` 和所选 Xposed 入口目录，构建脚本在构建目录生成空的 `EditionFeatures.register`。
 
 在独立的内部仓库中增加以下入口，再运行 `python tools/build.py --edition internal`。内部编译中间文件放在 `build/internal/`，APK 文件名带 `-internal`。两个版本沿用相同包名，无法在同一用户下并排安装。
 
@@ -47,6 +47,29 @@
 | `app/src/internal/cpp/internal_jni.hpp` | 在全局作用域引入，仅放扩展导出，无 JNI 时可为空文件 |
 
 三份入口缺一会停止内部构建。公开构建不会读取以上源码。不要手动编辑生成的 Java 注册入口。
+
+## Xposed 接口选择
+
+`--xposed-api` 和 `--edition` 独立选择。同一个 APK 只包含一个入口。两种接口的依赖都只用于编译，运行时由框架提供。
+
+| 构建选项 | 模块入口与要求 | 产物 |
+| --- | --- | --- |
+| `modern`（默认） | [libxposed 102.0.0](https://central.sonatype.com/artifact/io.github.libxposed/api/102.0.0)，目标 API 102，使用 API 101 起提供的回调 | `build/`，文件名以 `-arm64.apk` 结束 |
+| `legacy` | XposedBridge API 82 编译库，沿用原清单的 `xposedminversion=93` | `build/legacy/`，文件名以 `-arm64-legacy.apk` 结束 |
+
+表中为 Windows 公开版路径。内部版在对应构建目录下增加 `internal/`，Linux 包在扩展名前增加 `-linuxbuild`。已有 Windows 工具链时，按需要选用以下命令。
+
+```powershell
+python tools/setup_toolchain.py --xposed-only
+python tools/build.py
+
+python tools/setup_toolchain.py --xposed-only --xposed-api legacy
+python tools/build.py --xposed-api legacy
+```
+
+[现代版元数据](../app/src/modern/resources/META-INF/xposed/)维护 Java 入口、原生库名、作用域和模块版本要求。兼容版从同一份列表生成旧格式的 assets 和 Manifest 元数据。原生入口仍是 `libgipc.so` 中的 `native_init`。模块保留进程级原生状态，未启用热重载。
+
+现代入口在 `onModuleLoaded` 记录进程名，在 `onPackageReady` 取得类加载器。两种构建通过 [HookBridge](../app/src/main/java/com/qi/vovotool/HookBridge.java) 共用回调语义。业务类和设置进程不要直接引用任一框架的类。参阅[官方迁移说明](https://github.com/LSPosed/LSPosed/wiki/Develop-Xposed-Modules-Using-Modern-Xposed-API)和 [API 102 兼容性变更](https://libxposed.github.io/api/io/github/libxposed/api/XposedInterface.html#API_102)。
 
 ## 验证
 
@@ -63,4 +86,4 @@ python tools/test_features.py
 | [test_android.py](../tools/test_android.py) | 在主机上运行 `tests/*Test.java`，再把 `tests/*_test.cpp` 编译为独立的 ARM64 程序，在设备临时目录运行。 |
 | [test_features.py](../tools/test_features.py) | 使用 `tools/build.py` 构建公开版时生成的 `build/classes.jar`，在 Android 上验证配置列顺序、默认值、区服隔离、状态校验、清空和模块扩展。 |
 
-测试不会安装 APK。页面交互和游戏内联动需要另外验收。各专题的历史验证范围见[开发文档索引](development-notes.md#文档索引)。
+现代版的 `test_features.py` 还会在主机上用真实 API 类库模拟入口和拦截器调用。验证兼容包时使用 `python tools/test_features.py --xposed-api legacy`。测试不会安装 APK。框架实际加载、页面交互和游戏内联动需要另外验收。各专题的历史验证范围见[开发文档索引](development-notes.md#文档索引)。

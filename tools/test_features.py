@@ -7,6 +7,7 @@ import uuid
 import zipfile
 
 from build import toolchain
+from edition import Edition, add_xposed_argument
 
 
 def run(*args):
@@ -16,14 +17,24 @@ def run(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-s", "--serial")
+    add_xposed_argument(parser)
     options = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    jdk, tools, sdk, api, _ = toolchain(linux=False, system_sdk=False)
-    out = root / "build/tests/registry"
+    jdk, tools, sdk, api, _ = toolchain(linux=False, system_sdk=False, xposed_api=options.xposed_api)
+    build = Edition(root, "public", options.xposed_api).build
+    out = build / "tests/registry"
     out.mkdir(parents=True, exist_ok=True)
-    app = root / "build/classes.jar"
+    app = build / "classes.jar"
     if not app.exists():
-        parser.error("Run python tools/build.py first")
+        parser.error(f"Run python tools/build.py --xposed-api {options.xposed_api} first")
+    if options.xposed_api == "modern":
+        host = build / "tests/modern"
+        host.mkdir(parents=True, exist_ok=True)
+        cp = os.pathsep.join(map(str, [app, sdk, api]))
+        run(jdk / "javac.exe", "-encoding", "UTF-8", "--release", "8", "-Xlint:-options",
+            "-classpath", cp, "-d", host, root / "tests/modern/ModernEntryTest.java")
+        run(jdk / "java.exe", "-ea", "-cp", str(host) + os.pathsep + cp,
+            "com.qi.vovotool.ModernEntryTest")
     test = root / "tests/android/FeatureRegistryTest.java"
     run(jdk / "javac.exe", "-encoding", "UTF-8", "--release", "8", "-Xlint:-options", "-classpath",
         os.pathsep.join(map(str, [sdk, app])), "-d", out, test)

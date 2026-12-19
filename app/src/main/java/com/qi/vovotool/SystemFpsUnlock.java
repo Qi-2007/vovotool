@@ -6,10 +6,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 
-import de.robv.android.xposed.XC_MethodHook;
-import de.robv.android.xposed.XposedBridge;
-import de.robv.android.xposed.XposedHelpers;
-
 /**
  * Runs inside com.miui.powerkeeper. HyperOS applies a per-game refresh rate policy
  * (DisplayFrameSetting) which pins Genshin to 60 Hz even when the game itself is
@@ -22,7 +18,6 @@ final class SystemFpsUnlock {
     private static final String DISPLAY_FRAME_SETTING = "com.miui.powerkeeper.statemachine.DisplayFrameSetting";
     private static final long CACHE_MS = 3000;
     private static final long REPORT_MS = 5000;
-    private static final String USER_FPS_EXTRA = "vovotool.mUserFps";
     private static long lastRead;
     private static volatile int cachedTarget;
     private static int lastApplied = -1;
@@ -37,49 +32,49 @@ final class SystemFpsUnlock {
 
     static void install(ClassLoader loader) {
         try {
-            XposedHelpers.findAndHookMethod(DISPLAY_FRAME_SETTING, loader,
-                    "setScreenEffect", String.class, int.class, int.class, new XC_MethodHook() {
-                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+            HookBridge.hook(ModuleReflection.findClass(DISPLAY_FRAME_SETTING, loader)
+                    .getDeclaredMethod("setScreenEffect", String.class, int.class, int.class), new HookBridge.Callback() {
+                        @Override void before(HookBridge.Call param) {
                             try {
                                 Object value = param.args[0];
                                 if (!(value instanceof String) || !isGame((String) value)) return;
                                 int target = target((String) value);
                                 if (target <= SystemFpsPolicy.MINIMUM) return;
                                 int requested = ((Integer) param.args[1]).intValue();
-                                int userFps = XposedHelpers.getIntField(param.thisObject, "mUserFps");
-                                param.setObjectExtra(USER_FPS_EXTRA, Integer.valueOf(userFps));
+                                int userFps = ModuleReflection.getIntField(param.thisObject, "mUserFps");
+                                param.extra = userFps;
                                 param.args[1] = Integer.valueOf(target);
                                 // The native clamp inside setScreenEffect rewrites fps to mUserFps
                                 // unless mUserFps itself is the requested value.
-                                XposedHelpers.setIntField(param.thisObject, "mUserFps", target);
+                                ModuleReflection.setIntField(param.thisObject, "mUserFps", target);
                                 note((String) value, requested, target);
                             } catch (Throwable error) {
                                 fail(error);
                             }
                         }
 
-                        @Override protected void afterHookedMethod(MethodHookParam param) {
-                            Object saved = param.getObjectExtra(USER_FPS_EXTRA);
+                        @Override void after(HookBridge.Call param) {
+                            Object saved = param.extra;
                             if (!(saved instanceof Integer)) return;
                             try {
-                                XposedHelpers.setIntField(param.thisObject, "mUserFps", ((Integer) saved).intValue());
+                                ModuleReflection.setIntField(param.thisObject, "mUserFps", ((Integer) saved).intValue());
                             } catch (Throwable ignored) {
                             }
                         }
                     });
             installed = 1;
-            XposedBridge.log("vovotool: system frame rate hook installed");
+            HookBridge.log("vovotool: system frame rate hook installed");
         } catch (Throwable error) {
             fail(error);
-            XposedBridge.log("vovotool: system frame rate hook unavailable");
+            HookBridge.log("vovotool: system frame rate hook unavailable");
         }
 
         try {
-            XposedHelpers.findAndHookMethod(DISPLAY_FRAME_SETTING, loader,
-                    "applyFpsViaPowerkeeper", int.class, new XC_MethodHook() {
-                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+            HookBridge.hook(ModuleReflection.findClass(DISPLAY_FRAME_SETTING, loader)
+                    .getDeclaredMethod("applyFpsViaPowerkeeper", int.class), new HookBridge.Callback() {
+                        @Override void before(HookBridge.Call param) {
                             try {
-                                Object value = XposedHelpers.getObjectField(param.thisObject, "mCurrentFgPkg");
+                                Object value = ModuleReflection.getObjectField(param.thisObject, "mCurrentFgPkg");
                                 if (!(value instanceof String) || !isGame((String) value)) return;
                                 int target = target((String) value);
                                 if (target <= SystemFpsPolicy.MINIMUM) return;
@@ -96,7 +91,7 @@ final class SystemFpsUnlock {
             installed = 1;
         } catch (Throwable error) {
             fail(error);
-            XposedBridge.log("vovotool: powerkeeper fps fallback unavailable");
+            HookBridge.log("vovotool: powerkeeper fps fallback unavailable");
         }
 
         if (installed != 1) installed = -1;
@@ -138,8 +133,8 @@ final class SystemFpsUnlock {
                 // The provider may not be reachable yet (module app starting); retry on the next call.
                 if (!errorLogged) {
                     errorLogged = true;
-                    XposedBridge.log("vovotool: system fps configuration unavailable");
-                    XposedBridge.log(error);
+                    HookBridge.log("vovotool: system fps configuration unavailable");
+                    HookBridge.log(error);
                 }
             } finally {
                 if (cursor != null) try { cursor.close(); } catch (Throwable ignored) {}
@@ -164,13 +159,13 @@ final class SystemFpsUnlock {
         if (requested == lastApplied) return;
         lastApplied = requested;
         lastRequested = requested;
-        XposedBridge.log("vovotool: " + pkg + " system frame rate " + requested + " -> " + target);
+        HookBridge.log("vovotool: " + pkg + " system frame rate " + requested + " -> " + target);
         report(target);
     }
 
     private static void fail(Throwable error) {
         errorCount++;
-        XposedBridge.log(error);
+        HookBridge.log(error);
         report(cachedTarget);
     }
 

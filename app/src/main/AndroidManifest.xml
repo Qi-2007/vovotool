@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.qi.vovotool" android:versionCode="41" android:versionName="0.1.40">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.qi.vovotool" android:versionCode="42" android:versionName="0.1.41">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries><package android:name="com.miHoYo.Yuanshen" /><package android:name="com.miHoYo.GenshinImpact" /><package android:name="com.miui.powerkeeper" /></queries>
-    <application android:forceQueryable="true" android:label="沃沃头" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true" android:extractNativeLibs="true" android:icon="@mipmap/ic_launcher">
-        <meta-data android:name="xposedmodule" android:value="true" />
-        <meta-data android:name="xposeddescription" android:value="原神原生 PC 界面、键鼠与触控板相对输入" />
-        <meta-data android:name="xposedminversion" android:value="93" />
-        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+    <application android:forceQueryable="true" android:label="@string/app_name" android:description="@string/app_description" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true" android:extractNativeLibs="true" android:icon="@mipmap/ic_launcher">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
