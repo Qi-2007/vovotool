@@ -1,210 +1,57 @@
-# 开发记录与构建说明
+# 沃沃头开发文档
 
-当前版本为 **0.1.40**，支持国服和国际服 ARM64 7.3。安装与使用见 [README](../README.md)。代码结构和模块注册见[功能模块指南](feature-modules.md)。
+安装、设置和常见问题见 [README](../README.md)。维护代码时先查对应专题，再按文中列出的版本和设备判断验证结果是否适用。
 
-## 按任务查找资料
+## 文档索引
 
-| 任务 | 相关记录 |
+| 要做的事 | 从这里开始 |
 | --- | --- |
-| 适配游戏版本 | [双服配置](dual-region-7.3.md) · [国服 7.3](7.3-adaptation.md) · [国际服 7.2 历史记录](international-port-fix.md) |
-| 排查启动与登录 | [冷启动配置](cold-start-configuration.md) · [扫码登录](qr-login.md) · [应用更名验证](rebrand-verification.md) |
-| 处理输入 | [指针捕获](left-alt-pointer-capture.md) · [触屏焦点](touch-focus-guard.md) · [触屏视角](touch-look-and-activation.md) · [镜头速度](look-sensitivity.md) · [地图与菜单](map-mouse-input.md) · [Esc 路由](native-escape-routing.md) |
-| 调整图形 | [图形设置](graphics-reshook.md) · [渲染尺寸](render-resolution-probe.md) · [原生分辨率](native-resolution-research.md) · [系统帧率](system-fps-unlock.md) |
-| 调整界面与角色 | [UID](paimon-uid.md) · [角色虚化](avatar-fade.md) · [角色切换](avatar-switch-cooldown-research.md) · [队伍读条](team-loading.md) |
-| 便携与实验功能 | [合成台](portable-crafting.md) · [日委](daily-commission-native.md) · [探索派遣](portable-expedition.md) · [区域操作](region-unlock.md) |
+| 新增功能、选择公开版或内部版、运行测试 | [功能模块指南](feature-modules.md) |
+| 更新区服配置、排查版本不匹配 | [双服 7.3 适配与验证范围](dual-region-7.3.md) |
+| 查 7.3 最初的国服变更和设备对照 | [国服 0.1.34 适配记录](7.3-adaptation.md) |
+| 排查启动时配置丢失或一直等待连接 | [首次配置读取](#首次配置读取) |
+| 排查输入、指针、地图手势和镜头速度 | [键鼠与触屏](input.md) |
+| 区分渲染尺寸、输出缓冲和照片尺寸 | [图形与拍照](graphics.md) |
+| 排查 HyperOS 上的 60 FPS 限制 | [系统帧率](system-fps-unlock.md) |
+| 核对快捷键、合成台、派遣、日委状态 | [便携功能](portable-tools.md) |
+| 检查 UID、角色显示、切换和页面行为 | [界面与角色回归](feature-regression.md) |
+| 检查国服扫码、登录弹窗与再次登录 | [扫码登录](qr-login.md) |
 
-## 构建与验证
+## 构建环境
 
-在项目根目录使用 Python 3.11 或更高版本。Windows 的便携工具链和下载缓存默认放在项目同级的 `toolchain/` 和 `downloads/`。本地编译步骤见 [README](../README.md#本地编译)，分版本构建和设备测试命令见[功能模块指南](feature-modules.md)。
+使用 Python 3.11 或更高版本。Windows 首次构建见 [本地编译](../README.md#本地编译)。构建入口是 [tools/build.py](../tools/build.py)，公开版与内部版的源码选择由 [tools/edition.py](../tools/edition.py) 管理。
 
-- `tools/build.py` 负责两个平台的编译、打包、对齐和签名校验。Windows CI 通过 `--system-sdk` 读取 `JAVA_HOME` 和 `ANDROID_HOME`。
-- Linux 兼容入口 `python3 tools/build_linux.py` 保留原有参数。默认工具链目录为 `~/work/toolchain-linux`，可通过 `VOVOTOOL_TC` 指定。该目录包含 `android-15/`、`android-35/android.jar`、`api-82.jar` 和 `android-ndk-r27c/`。使用 `--skip-native` 只验证资源和 Java，生成的包不含原生库。
-- `tools/generate_profile.py` 根据 `profiles/` 生成 `profile.hpp`，编译前会检查二者是否一致。游戏库不随源码或 APK 分发。更新配置和验证原始库的命令见[双服适配记录](dual-region-7.3.md)。
-- `tools/generate_icons.ps1` 从 `logo.png` 生成各密度的启动图标。其他独立的适配、比对和诊断工具不在 APK 构建流程中。
+| 环境 | 工具链 |
+| --- | --- |
+| Windows 便携环境 | 项目同级的 `toolchain/` 和 `downloads/`。`setup_toolchain.py` 准备 JDK 21、Android 平台 35、Build Tools 35.0.0、NDK r27c 和编译用的 Xposed API 82。 |
+| Windows CI | `--system-sdk` 从 `JAVA_HOME` 和 `ANDROID_HOME` 读取 JDK 和 SDK。Xposed API 用 `python tools/setup_toolchain.py --xposed-only` 准备。 |
+| Linux | `python3 tools/build_linux.py` 沿用 `VOVOTOOL_TC`，默认目录为 `~/work/toolchain-linux`。目录包含 `android-15/`、`android-35/android.jar`、`api-82.jar` 和 `android-ndk-r27c/`。`--skip-native` 仅供验证 Java 和资源，生成的 APK 不含原生库。 |
 
-`setup_toolchain.py` 使用 Android 官方仓库的 build-tools 35.0.0、平台 35、NDK r27c，并验证官方元数据中的 SHA-1。JDK 为便携 Corretto 21。Xposed API 82 JAR 为仅编译依赖，来自 Maven 镜像，校验 SHA-256，未打包进模块 APK。
+构建会检查两份区服配置与生成的头文件是否同步。输出保存在 `dist/`。本地构建使用 `signing/debug.keystore`，缺失时自动生成开发密钥。覆盖安装前请对照[签名说明](../README.md#github-自动编译)。替换图标时更新根目录的 `logo.png`，再运行 [generate_icons.ps1](../tools/generate_icons.ps1) 生成各密度资源。
 
-构建使用 NDK clang++、javac、D8、aapt2、zipalign 和 apksigner。原生段及 APK 按 16KB 页对齐；输出 APK 经 v2/v3 签名校验。构建优先使用 `signing/debug.keystore`，文件不存在时生成开发密钥。签名目录不纳入版本控制。
+## 首次配置读取
 
-## 运行入口
+[XposedEntry](../app/src/main/java/com/qi/vovotool/XposedEntry.java) 在游戏主进程加载时调用 `FeatureRegistry.loadInitial`。应用刚启动时只尝试读配置。游戏界面恢复后，[CaptureController](../app/src/main/java/com/qi/vovotool/CaptureController.java) 约每秒读取一次配置，并上报运行状态。
 
-- `XposedEntry.java` 负责应用加载，游戏主进程通过 `FeatureRegistry.loadInitial` 读取首次配置。系统帧率策略使用单独的 PowerKeeper 入口。
-- `CaptureController.java` 管理配置轮询和事件分发，键盘、指针捕获和焦点保护分别交给对应的功能类。
-- `ConfigProvider.java`：配置与游戏状态回报，针对原神 UID 授权。
-- `module.cpp`：通过 LSPosed Native Hook API 挂接 UI tick、Rewired 键盘/鼠标更新及单个 Esc 分支判断；在游戏线程启用控制器并选择键鼠规则集。
-- `uid_visibility.hpp`：发现并验证右下角 UID Text 组件，保存原文字，处理隐藏与恢复。
-- `touchpad_proxy.cpp`：独立 root 程序，查找指定 Lenovo 触控板，转换单指位移、轻点及物理按钮为临时相对鼠标输入。它不独占原触控板；菜单中不转发。
-- `RootProxyService.java`：前台服务启动/管理 root 辅助程序；通过本地回环 UDP 和随机 128 位令牌接收游戏心跳。无公网服务。
+如果日志出现 `Failed to find provider info for com.qi.vovotool.config`，先检查是否只有设备重启后的第一次启动失败。系统的跨应用可见性限制可能让游戏暂时找不到配置服务。此时游戏通过无界面的 `ConfigurationBootstrapActivity` 恢复配置 URI 读取授权，随后由轮询重读。两次唤起至少间隔 5 秒，`Application.attach` 阶段不会消耗这次重试机会。
 
-没有采用早期 Frida 实验中导致冻结的完整 UI setter 路径。代码指纹不匹配时不安装 hook；游戏更新后需要重新分析与适配。游戏内原生灵敏度设置页面仍未开放，使用模块页面调节。
+**验证冷启动时，先不要打开沃沃头或调用诊断接口。** 两者都会启动配置服务，可能掩盖问题。
 
-触控板兼容程序目前仅针对实测 Lenovo 型号，未专门实现捕获中的多指滚轮手势。辅助程序无有效心跳 1 秒停止转发，5 秒退出；未连接游戏时启动等待最多 60 秒，服务可在游戏重新查询时再次启动。
-
-root 调试状态（不会返回 UDP 令牌）：
+1. 重启设备后，确认 `adb shell pidof com.qi.vovotool` 没有输出。
+2. 直接启动游戏，先用 `adb shell dumpsys activity providers` 检查游戏是否已连接配置服务。
+3. 确认游戏仍在前台，再查看上报时间和配置。已经取得 root 权限的调试终端可以执行下列只读查询。
 
 ```powershell
 adb shell content call --uri content://com.qi.vovotool.config/state --method diagnostics
 ```
 
-不要在已启用 LSPosed 的原神进程上同时使用早期 Frida Java 诊断脚本；本次检测发现其与当前 ART/LSPosed 组合存在冲突，后续验证仅使用模块诊断接口。
+2026-11-22 在 Lenovo TB710FU、Android 15、ZUI 上验证过这条流程。游戏保持前台，`state` 前两项为 `[2, 2]`，触控板服务已就绪，图形配置为 2080×1300、120 FPS 上限，待重启标记为 0。实际帧率需另行测量。
 
-## 历史版本记录
+## 旧版迁移
 
-0.1.34 国服适配记录：native ARM64 偏移、类名与字段重新定位到国服 `7.3.0_49735282_49816948`，共 92 组 16 字节指纹；移除 `XposedEntry` 对 `versionName` 的精确限制，此后新版本仍会加载模块，由各功能自己的指纹校验决定是否启用。完整核心（PC 界面/原生键鼠、自动捕获、切人冷却、区域解锁）与全部画面、视角、地图/菜单鼠标、合成/探索/每日、扫码登录功能已在新版本实机验证，详见 [7.3 适配记录](7.3-adaptation.md)。
+0.1.1 修复了早期配置服务的可见性问题。0.1.7 于 2026-11-14 把应用从 `io.github.giinput` 更名为 `com.qi.vovotool`，配置服务随之改名。两个包在 Android 上属于不同应用，旧包设置不会自动迁移，需为新包重新启用模块和作用域。触控板辅助还需单独授权。
 
-0.1.34 新增「解除HyperOS对于原神的帧率限制」开关，仅 HyperOS 显示，默认关闭。开启后模块在 `com.miui.powerkeeper` 进程挂接 `DisplayFrameSetting` 的 `setScreenEffect` 与 `applyFpsViaPowerkeeper`，把图形设置中的帧率上限映射为系统刷新率策略：「跟随游戏」取面板最高刷新率，显式档位按 `min(所选, 面板最高)` 应用，不高于 60 FPS 时不干预。PowerKeeper 只能通过独立的 `system_fps` 查询读取 `active`、`target_fps` 两列，不触发代理服务；原配置接口恢复为仅原神可读。非 HyperOS 不安装 Hook，保存时也不会写入开启状态。状态回显与实机验证范围见 [系统帧率限制解除](system-fps-unlock.md)。
-
-0.1.34 修复角色详情和圣遗物的鼠标拖动，并为图鉴首页立体分类等使用同类手势的菜单补齐点按。普通按钮继续使用原鼠标路径，大世界地图仍支持拖动和空白处标记。详见 [菜单鼠标输入记录](map-mouse-input.md)。
-
-0.1.34 修复组合键盘按住左 Alt 时指针提前重获捕获、鼠标仍转动视角的问题。详见 [左 Alt 指针捕获记录](left-alt-pointer-capture.md)。
-
-未发布：「反角色虚化」「隐藏 UID」「取消切换角色冷却」「取消队伍读条」不再要求开启「启用 PC 界面与原生键鼠」，只受各自开关控制。该开关继续控制键鼠输入、PC 界面、地图鼠标、快捷键与区域解锁。原生条件判断及 `tests/avatar_fade_test.cpp`、`tests/avatar_switch_test.cpp`、`tests/team_loading_test.cpp` 已同步更新，三组用例通过；尚未实机验证非 PC 界面模式下的显示效果。
-
-0.1.30 新增「取消切换角色冷却（实验）」独立开关，位于反角色虚化下方，默认关闭。开启后在大世界支持快速切人并移除头像倒计时；保存后约 1 秒生效，无需重启游戏，关闭后恢复原检查与倒计时。当前设备已实测约 190 毫秒间隔连续切换，用户确认快速切人、倒计时移除及重复按当前角色键正常；约 100 毫秒的极短间隔仍观测过游戏拒绝，不能保证任意频率均成功。详见 [切人冷却研究记录](avatar-switch-cooldown-research.md)。
-
-0.1.29 新增「反角色虚化（镜头靠近时保持可见）」开关，单独调整镜头可见度系数，可在游戏运行时开关。用户确认连续移动镜头不再瞬间虚化，实机开关恢复验证通过。详见 [角色虚化适配记录](avatar-fade.md)。
-
-0.1.28 新增「取消打开队伍配置的读条」开关，页面就绪后跳过原生 2 秒等待。沿用原协程的初始化和进入条件，开关可热更新；已验证直接入口、开关恢复及派蒙菜单入口，用户确认正常。详见 [队伍读条适配记录](team-loading.md)。
-
-0.1.27 接入地图原生鼠标手势转换，支持鼠标/触控板拖动地图及点击空白处打开标记面板；用户已确认拖动、标记入口、锚点点击和缩放正常。详见 [地图鼠标输入记录](map-mouse-input.md)。
-
-0.1.26 修正完整 PC 模式下普通触屏视角的纵向速度，并在大世界内主动启用时使用原生流程同步重建 UI 和输入模式。用户已确认普通触屏、瞄准、鼠标/触控板及晚启用后的界面正常。详见 [触屏与启用时序记录](touch-look-and-activation.md)。
-
-应用名称：**沃沃头**；项目名：`vovotool`；包名：`com.qi.vovotool`。
-
-0.1.6 的键鼠、UID 隐藏与焦点保护已在 Lenovo TB710FU / Android 15 / LSPosed 2.2.1（7941）实机验证，并获用户确认正常。0.1.11 在同一设备的新包 `com.qi.vovotool` 上验证右下角 UID、派蒙菜单 UID 及其外框的隐藏与恢复。
-
-## 旧版使用与验证记录
-
-以下内容对应 0.1.34 及更早版本，当前安装步骤见 [README](../README.md#安装与启用)。
-
-1. 安装对应版本的 APK。
-2. 在 LSPosed 启用模块并勾选「原神」。如需启用 HyperOS 帧率限制解除，按[配置说明](system-fps-unlock.md)同时勾选 PowerKeeper。
-3. 打开「沃沃头」模块应用一次，然后启动/重新启动原神。安装或更新模块后，已运行的游戏需要重新启动才能加载新版本。
-4. 外接鼠标不需要额外 root 辅助程序。使用本机 Lenovo 键盘套触控板时，点击「启动触控板兼容」，向该模块应用授予 root 权限，再进入游戏。
-
-主开关控制原生键鼠及 PC UI。镜头操作时自动捕获指针，地图/菜单显示指针时自动释放。镜头基础倍率默认 **0.02**；触控板独立转换倍率默认 **0.25**，可在模块页面分别调整。
-
-「隐藏 UID（右下角及派蒙菜单）」可在游戏运行中切换，约 1 秒生效；关闭时恢复各组件原来的显示文字。当前匹配右下角 HUD 的 `TxtUID` 和派蒙菜单的 `PlayerID` 文字，并隐藏派蒙菜单的 UID 外框及标签所在节点；其他页面未逐一适配。
-
-「随身合成台」默认开启，默认快捷键为 **F8**。点击「设置快捷键」后，按下要使用的普通按键或 Ctrl、Alt、Shift 组合键即可保存，按 Esc 取消；切到其他应用会取消录制。保存后约 1 秒在游戏中生效。在大世界可操作的主页面按所选快捷键打开游戏原生合成界面，用 **Esc** 正常退出。已有菜单、对话或合成页面打开时不重复进入；切到其他窗口、关闭该开关或模块主开关时不处理快捷键。配方和材料限制继续由游戏处理。
-
-「随身领取日委奖励」默认开启，默认快捷键 **F9**，可在它下方单独录制普通按键或组合键；与合成台的快捷键重复时不保存。在大世界可操作状态按一次，调用游戏正常对话选项使用的原生回调，由游戏处理条件、确认窗口及网络领取。若出现确认窗口，请自行确认。已领取时不再提交；等待结果期间不重复调用，不自动重试。
-
-「随身探索派遣」默认开启，默认快捷键为普通数字键 **7**。可单独录制普通按键或组合键，快捷键不得与合成台、日委领取重复。在大世界可操作状态按一次，打开原生探索派遣界面，按 **Esc** 正常返回；派遣、领取和各地区切换由你在游戏内操作。已在菜单或对话中时不重复打开。已实机验证打开、退出、防重复、录制及冲突校验，用户确认远离凯瑟琳后的测试正常。详见 `docs/portable-expedition.md`。
-
-「图形设置」参考用户提供的 Genshin Impact_reshook 1.0，增加自定义渲染分辨率、帧率上限（跟随游戏、30/45/60/90/120/144/165）、特效增强和植被及关联距离比例（10～100%）。默认关闭图形覆盖，保持游戏原值；独立于 PC 界面开关。点击保存后持久化到模块，下次启动原神自动应用；当前进程保持原尺寸并提示待重启，避免混用渲染资源。渲染比例使用步进 5% 的滑块，自动同步宽高，也可手动输入；滑块下限随屏幕尺寸计算。分辨率不能超过屏幕原生尺寸，须为 4 的倍数、至少 1280×720，比例偏差不超过 10%。分辨率及特效增强适配当前国服 ARM64 Vulkan 路径，其他渲染路径不作覆盖；帧率是上限，实际 FPS 取决于设备负载。距离设置与参考程序一致，也涉及地形、阴影、视距及部分纹理预算。详情和验证范围见 `docs/graphics-reshook.md`。
-
-0.1.25 的分辨率设置默认通过游戏原生屏幕管理器同步逻辑尺寸、输出缓冲及拍照尺寸，再配合场景渲染目标调整。已验证 3200×2000 的场景、后处理和输出链，以及同尺寸游戏照片。输出缓冲不等于主场景分辨率；测量和兼容性边界见 [渲染尺寸记录](render-resolution-probe.md) 和 [原生分辨率研究](native-resolution-research.md)。
-
-「登录弹窗显示扫码登录入口（实验）」默认开启。在游戏账号弹窗左上方点击“扫码登录”，用手机原神或米游社扫描并确认；二维码过期后点击刷新。该入口使用原神的游戏标识、当前 SDK 公共请求头和设备信息，授权后由原账号 SDK 验证。已实机验证扫码登录、登录弹窗自动关闭及缓存账号二次登录；本次验证覆盖新版令牌。早期实验版留下的错误类型账号记录需重新扫码一次更新，详情见 `docs/qr-login.md`。
-
-停止触控板辅助可点击「停止触控板兼容」。关闭模块主开关会在游戏线程恢复启动时记录的输入基线；完整重载界面可重新启动游戏。关闭 LSPosed 模块并重新启动游戏即可停止加载原生 hook。
-
-模块不修改 APK、游戏资源、系统分区、boot 或开机镜像。root 辅助程序通过现有 `/dev/uinput` 创建临时相对鼠标，退出时销毁，不安装内核驱动。需要已正常工作的 LSPosed；本工程不安装或改动 LSPosed 框架。
-
-## 0.1.14：随身领取日委奖励
-
-接入已实测领取成功的原生回调 `PBICDDIHDAP.NHPNFNOFKDE`，并读取游戏原生的领取状态 getter，区分提交、等待游戏确认、状态已确认、已领取和超时。入口与 getter 纳入版本指纹校验，不增加领取函数的 inline hook。保持原生条件与确认流程，不在模块中手工创建请求。
-
-新增独立开关、快捷键录制和状态显示。快捷键保存约 1 秒生效；长按防重、请求时效、焦点及主页面检查、调用冷却和对象身份检查用于避免重复或延迟执行。原生领取未确认时 30 秒结束等待，不自动重发。
-
-此前联网单次调用已弹出 20 原石等原生奖励。正式版已在设备验证自定义按键、“已领取时不再提交”及游戏内短提示；用户确认提示正常。正式版的状态机在独立测试中覆盖成功确认、已领取、忙碌、失焦、菜单、请求过期、关闭功能、对象失效、超时与冷却。详见 `docs/daily-commission-native.md`。
-
-## 0.1.13：自定义合成台快捷键
-
-新增快捷键录制，支持普通按键及修饰键组合，保存按键和修饰键后由现有配置轮询实时加载。按住只提交一次请求，释放主键或失焦后清除状态；组合键要求修饰键匹配。默认仍为 F8，已有配置保留。0.1.13 已安装并重启游戏，用户确认自定义 `9` 正常；保留该设置并结束设备输入测试。
-
-## 0.1.12：随身合成台
-
-参考 Fufu 的按页面名打开 `SynthesisPage` 的实现，定位到当前安卓版本对应的原生页面分发函数 `0xfdba624`，以同样的五个参数调用。F8 只排队一次请求，由现有游戏 Tick 执行；不增加全局页面入口 hook，不改动正常场景合成台的交互回调。入口纳入代码指纹校验。模块检查焦点、输入状态和顶层主页面，设有冷却、按住防重及打开超时状态。
-
-0.1.12 已安装，在同一游戏进程中通过 F8 打开、Esc 退出、再次打开及菜单内拒绝重复请求的实机验证。用户随后确认远离场景合成台后的测试正常。详见 `docs/portable-crafting.md`。
-
-## 0.1.11：菜单只控制父节点
-
-`PlayerID` 仅用于发现并验证 UID 父节点，不再缓存、清空或恢复它的文字。派蒙菜单的隐藏与恢复只操作独立 `UID` GameObject；路径校验失败时不调整菜单。右下角 HUD 仍单独使用可恢复的文字隐藏。
-
-已安装并在同一游戏进程内验证「隐藏→恢复→隐藏」，菜单数字、边框、标签和复制按钮共同隐藏及恢复正常，当前保持隐藏开启。
-
-## 0.1.10：隐藏菜单 UID 外框
-
-从菜单 `PlayerID` 沿父节点逐级验证完整路径 `/Canvas/Pages/PlayerProfilePage/GrpProfile/Right/GrpPlayerCard/UID/Layout/PlayerID`，只对其中独立的 `UID` GameObject 调用 `SetActive(false)`，同时隐藏其标签、边框与子内容。头像、冒险等阶等其他资料不属于此节点。关闭隐藏后恢复原来的 activeSelf 状态及文字。
-
-新增接口纳入当前版本代码指纹校验。节点开关在游戏 Tick 执行，避开文字网格重建阶段；Unity 生命周期若同步进入 Text hook，使用可重入互斥锁处理。原生对象身份失效后停止使用旧节点并等待重新发现。
-
-2026-11-14 在同一游戏进程内验证「隐藏→恢复→隐藏」并关闭、重新打开派蒙菜单。截图确认 UID 数字、标签、外框和复制按钮共同消失，关闭开关后全部恢复；右下角 UID 同时恢复及重新隐藏。验证记录见 `docs/paimon-uid.md`，当前设备保持隐藏开启。
-
-## 0.1.9：隐藏派蒙菜单 UID
-
-通过现有 `Text.set_text` / `Text.OnPopulateMesh` hook 实测定位菜单 UID 组件名为 `PlayerID`。加入精确组件名与 UID 数字格式校验；右下角 `TxtUID` 与菜单组件分别保存原文和原生对象身份，避免菜单出现后覆盖 HUD 的恢复记录。新发现的组件在生成文字网格前清空，降低打开菜单时数字短暂显示的可能。失效对象会被清理并允许重新发现，文字修改后继续读取校验。
-
-0.1.9 仅调整 UID 数字的显示文字；菜单中的「UID」标签、边框和复制按钮继续显示，未限制复制功能。0.1.10 进一步隐藏整个 UID 节点。账号数据、UID 本身及游戏资源均不改动。诊断仅记录组件名和计数，原文只保留在进程内存。
-
-## 0.1.8：应用图标
-
-应用图标替换为项目根目录的 `logo.png`。保留完整原图比例，生成 mdpi 至 xxxhdpi 的 48、72、96、144、192 像素 PNG，通过 `@mipmap/ic_launcher` 引用。更新原图后，在 Windows PowerShell 运行 `./tools/generate_icons.ps1` 重新生成资源，再构建 APK。
-
-## 0.1.7：沃沃头应用标识
-
-应用名称、Java 包目录、JNI 导出、LSPosed Java 入口、配置 Provider authority、通知、日志及 APK 文件名已更新。输出为 `dist/vovotool-0.1.7-arm64.apk`，配置地址为 `content://com.qi.vovotool.config/state`。
-
-包名变化后，安卓会将其作为独立应用安装。迁移时，先在 LSPosed 停用旧包 `io.github.giinput` 的模块，再启用沃沃头并勾选原神作用域，打开沃沃头一次后重新启动游戏；使用触控板兼容时为新应用授予 root 权限。原应用的配置及权限不会自动转移，所需倍率可在新应用中重新设置。现有设备上的旧包未因源码更名而被卸载或改动。
-
-Git 只跟踪源码、构建脚本、版本 profile 与说明；构建产物、签名私钥和本地依赖缓存被忽略。
-
-## 0.1.6：触屏点回窗口时的焦点保护
-
-修复 PC 界面下从其他窗口用手指直接点回游戏内容时出现重载、摄像机定住的问题。失焦后重新激活窗口的首个触屏手势仅用于获得焦点，完整消耗该手势的 Down / Move / Up / Cancel，避免把用于激活窗口的单击送进游戏。鼠标、触控板和后续普通触屏事件继续使用原来的处理。
-
-同时在模块已建立 PC 界面及键鼠模式后，阻止自动切回其他输入/UI 模式；获得焦点后的短暂恢复阶段也避免重复进入完整输入/UI 重建。关闭模块主开关后的原生输入恢复仍允许执行。新挂接的模式切换函数纳入游戏代码指纹检查。
-
-2026-11-14 用户验证“触屏点回已正常，鼠标也正常”。同一游戏进程的记录显示：处理了 9 个激活窗口触屏手势，共 18 个事件；PC 输入仅应用一次，未发生额外的完整输入模式切换。记录见 `build/verified-focus-0.1.6.json`。这证明首个触屏手势保护在实测流程中生效；本次没有观察到原生模式切换入口被调用，因此不将该入口认定为已证明的底层根因。详见 `docs/touch-focus-guard.md`。
-
-## 0.1.5：隐藏右下角 UID
-
-参考 Fufu 的 `/BetaWatermarkCanvas(Clone)/Panel/TxtUID` 目标和本地 gimmd `src/windows/uid_text.h` 的可恢复文字替换方式，适配安卓 `UnityEngine.UI.Text` 原生接口。
-
-在 `Text.set_text` 和 `Text.OnPopulateMesh` 中发现目标：须为有效的 `Text` 实例、内容符合 UID 文本特征，且 Unity 对象名恰为 `TxtUID`。缓存该组件的原生对象身份及原文字；隐藏时通过原 setter 清空文本，恢复时通过该版本的 UTF-16 字符串构造函数还原。文字改动执行后读取 `m_Text` 校验。场景中对象失效或被替换时，清除旧缓存并重新发现。原文字只保存在内存，不写入日志或诊断。
-
-新增接口都纳入当前版本的 16 字节指纹检查，不修改账号 UID、游戏文件或分区。保留现有键鼠、触控板与原生 Esc 分发逻辑。
-
-诊断新增独立数组 `uidState=[状态,请求隐藏,已应用,发现次数,文字写入次数]`，不改变原键鼠 `state` 数组。状态 0 为关闭、1 为等待目标、2 为已隐藏、3 为已恢复、-2 为文字校验失败并停止调整。
-
-2026-11-14 已安装 0.1.5，在 LSPosed 游戏进程捕获到目标并完成隐藏/恢复回读校验。用户确认“我已测试正常，无需再切换”后结束开关测试，保留用户设置。记录见 `build/verified-uid-0.1.5.json`。
-
-## 0.1.4：接入原生 Esc / Back 分发
-
-0.1.3 将场景 Esc 接到派蒙按钮，无法覆盖秘境退出，现已移除该专用调用。0.1.4 将 Esc 正常送入 Rewired，沿原来的界面栈和 `HandleInputActionEvent` 分发。主页面收到 Cancel（动作 38）后，安卓键鼠模式原本进入 SDK 退出框；此处的另一条分支进入游戏自身的共享 Back 处理函数。
-
-模块仅对这一调用点的模式判断作适配：须同时满足模块启用、原生输入已应用、游戏窗口有焦点、键鼠模式以及调用者地址匹配，才选择游戏内 Back 分支。判断函数的其他调用者仍执行原函数，没有全局伪装平台或控制器模式。具体打开什么界面继续由游戏判断，不添加秘境类型或场景列表。
-
-函数及调用点均纳入当前版本的代码指纹检查。诊断 `state` 第 10 项统计进入原生 Esc / Back 分支的次数。更多分析见 `docs/native-escape-routing.md`。
-
-2026-11-14 已安装 0.1.4，并在新的 LSPosed 游戏进程中完成验证；原生 Esc 分支计数增长，用户在秘境验证后确认“经过验证功能正常”。记录见 `build/verified-native-escape-0.1.4.json`。其他场景未逐一穷尽测试。
-
-## 0.1.2 / 0.1.3：Enter 与 Esc（历史）
-
-0.1.2 在主活动的键盘事件入口接收 Enter、数字小键盘 Enter 和 Esc，并在 Rewired 键盘更新后补入对应状态。使用当前键盘的键值索引表转换，不假定按钮数组索引等于键码；短按至少保留一次更新，失焦清除按键。原生文本编辑控件保留原有事件处理。键盘布局将物理 Esc（扫描码 1）标成 Android Back 时也作兼容，系统导航返回不改动。用户已确认 Enter 恢复正常。
-
-该版本安卓游戏的场景 Esc 仍走退出分支。0.1.3 对场景中的 Esc 单独处理：在游戏线程查找当前主页面及其派蒙头像按钮，调用原生 `Button.Press()`，沿已注册的原生菜单回调打开派蒙菜单；不模拟屏幕坐标。菜单中继续提供 Rewired Escape 状态。按住 Esc 不重复打开菜单，也不会在菜单打开后立即再次触发关闭。只在模块启用、游戏窗口有焦点时处理。
-
-诊断 `state` 第 8、9 项分别为特殊键事件数和键盘补偿更新数。该修复不更改鼠标或触控板倍率。
-
-2026-11-14 已在同一设备安装 0.1.3 并重新启动原神。用户先确认 Enter 正常，再确认 Esc 修复后“测试已正常”。验证记录位于 `build/verified-keyboard-0.1.3.json`。最终版本由 LSPosed 独立加载；期间临时的 Frida 原生只读诊断未使用 Java bridge，已结束。
-
-## 0.1.1 修复：一直显示“等待原神连接”
-
-0.1.0 的 LSPosed 入口实际已加载，但 Android 的跨应用可见性过滤使原神无法发现模块的配置 Provider。日志为：
-
-```text
-Failed to find provider info for io.github.giinput.config
-Module configuration unavailable: IllegalArgumentException
-```
-
-0.1.1 允许授予配置 URI 读取权限，并在模块页面及 Provider 初始化时向原神授予该 URI 的读取权限，使模块对原神可见。Provider 仍按调用 UID 对应包名检查，只接受模块自身和原神访问配置，不开放给其他普通应用。
-
-实机更新后，诊断状态为 `stage=2`、输入模式为 2，游戏 tick、鼠标处理帧和相对位移事件计数持续增长。Android 确认原神窗口已捕获指针；root 触控板辅助程序已就绪。用户确认 PC UI、键盘、鼠标/触控板正常。
+当时只核验了包结构、入口、签名和 16 KB 对齐，没有安装或迁移设备数据。该版 `versionCode` 为 8，APK 为 877,297 字节，SHA-256 为 `f9cec68f1219a81155a298ab6662d70498a0bba06ca4989f8d51380013e18d0c`。同一包名下的区服设置迁移见[双服记录](dual-region-7.3.md)。
 
 ## 参考
 
@@ -213,5 +60,4 @@ Module configuration unavailable: IllegalArgumentException
 - [Android View 指针捕获](https://developer.android.com/reference/android/view/View#requestPointerCapture())
 - [Linux uinput 接口](https://docs.kernel.org/input/uinput.html)
 - [Fufu UID 隐藏参考](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/ccc78e452e8534460d74fbc47e3ed1203d77da4c/FufuLauncher.UnlockerIsland/HideUI/HideUI.cpp)
-- 本地 gimmd 参考：`E:\code\gimmd\src\windows\uid_text.h`。
 - [FufuLauncher.UnlockerIsland 切换入口参考](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/ccc78e452e8534460d74fbc47e3ed1203d77da4c/Core/Hooks.cpp)

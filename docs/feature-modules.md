@@ -58,4 +58,9 @@ python tools/test_android.py
 python tools/test_features.py
 ```
 
-注册表测试使用内存中的配置和 Android 自带的 Cursor、Bundle，检查列顺序、默认值、区服隔离、状态校验、重置和模块扩展。测试不会安装 APK，实际页面交互和游戏内联动需要另外验收。
+| 测试入口 | 检查内容 |
+| --- | --- |
+| [test_android.py](../tools/test_android.py) | 在主机上运行 `tests/*Test.java`，再把 `tests/*_test.cpp` 编译为独立的 ARM64 程序，在设备临时目录运行。 |
+| [test_features.py](../tools/test_features.py) | 使用 `tools/build.py` 构建公开版时生成的 `build/classes.jar`，在 Android 上验证配置列顺序、默认值、区服隔离、状态校验、清空和模块扩展。 |
+
+测试不会安装 APK。页面交互和游戏内联动需要另外验收。各专题的历史验证范围见[开发文档索引](development-notes.md#文档索引)。
