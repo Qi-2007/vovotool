@@ -17,6 +17,7 @@
 #include "team_loading.hpp"
 #include "teleport_animation.hpp"
 #include "avatar_fade.hpp"
+#include "damage_text.hpp"
 #include "auto_pickup.hpp"
 #include "pc_input.hpp"
 #include "focus_guard.hpp"
@@ -46,6 +47,7 @@ void installFeatures(P address) {
     installTouchLook(address);
     installMapMouse(address);
     installAvatarFade(address);
+    damageText::install(address);
     installTeamLoading(address);
     installHandbookDaily(address);
     teleport::installHooks(address);

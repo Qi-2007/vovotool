@@ -655,5 +655,17 @@
       "rva": 140487528,
       "bytes": "02bd42f93ac83b94e00313aae10314aa"
     }
+  ],
+  "damageText": [
+    {
+      "name": "showOneDamageText",
+      "rva": 175786656,
+      "bytes": "ff0306d1ed330f6deb2b106de923116d"
+    },
+    {
+      "name": "damageTextArgs",
+      "rva": 175786728,
+      "bytes": "e8234639fb034639fa03072af703062a"
+    }
   ]
 }

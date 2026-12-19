@@ -7,7 +7,7 @@
 | 国服 | [cn-7.3.json](../profiles/cn-7.3.json) | `com.miHoYo.Yuanshen` | `4747e8f0e2caf1134bc77e435e18a0580ca09b51` |
 | 国际服 | [global-7.3.json](../profiles/global-7.3.json) | `com.miHoYo.GenshinImpact` | `fb64838841d8e283d2746dda269ef9269838a17f` |
 
-0.1.43 公开版的两份配置各包含 96 个指纹。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
+0.1.44 公开版的两份配置各包含 98 个指纹，其中两处用于校验[伤害跳字](feature-regression.md#隐藏伤害跳字)。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
 
 ## 配置隔离
 

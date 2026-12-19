@@ -30,6 +30,7 @@ final class FeatureRegistry {
         register(new TeamLoadingFeature());
         register(new TeleportAnimationFeature());
         register(new AvatarFadeFeature());
+        register(new DamageTextFeature());
         register(new AutoPickupFeature());
         register(new FovFeature());
         register(new EventCameraFeature());

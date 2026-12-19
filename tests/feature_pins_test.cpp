@@ -31,8 +31,15 @@ void exercise(const profile::Profile& config){
     seed(config.pickupPins);
     seed(config.teleportPins);
     seed(config.fovPins);seed(config.eventCameraPins);seed(config.fogPins);
+    seed(config.damageTextPins);
     simulate(0);
-    assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1);
+    assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1&&damageText::status==1);
+    for(const auto& pin:config.damageTextPins){
+        simulate(pin.rva);
+        assert(damageText::status==-1&&tickInstalled&&fogStatus==1);
+    }
+    simulate(0,config.showOneDamageText);
+    assert(damageText::status==-2&&tickInstalled&&fogStatus==1);
     for(P rva:{config.fovSetter,config.fovApply}){
         simulate(rva);
         assert(tickInstalled&&fovStatus==-1&&burstAnimationStatus==1&&fogStatus==1);
@@ -89,7 +96,7 @@ void exercise(const profile::Profile& config){
     assert(!Java_com_qi_vovotool_NativeBridge_expeditionKey(nullptr,nullptr,true));
     assert(!expeditionPending);
     simulate(profile::active->tick);
-    assert(!tickInstalled&&stage==-1);
+    assert(!tickInstalled&&stage==-1&&damageText::status==1);
     for(P rva:{profile::active->tick,profile::active->keyboardUpdate}){
         simulate(0,rva);
         assert(!tickInstalled&&stage==-2);

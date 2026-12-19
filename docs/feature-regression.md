@@ -6,9 +6,10 @@
 | --- | --- | --- | --- |
 | 隐藏 UID | `hide_uid` | 开 | `uidState` |
 | 反角色虚化 | `disable_character_fade` | 开 | `avatarFadeState` |
+| 隐藏伤害跳字 | `hide_damage_text` | 关 | `damageTextState` |
 | 取消队伍读条 | `skip_team_loading` | 开 | `teamLoadingState` |
 
-这三项功能都可以独立于 PC 界面开关生效。对照时应同时覆盖主开关开启和关闭两种情况。历史记录中提到的旧版开关联动、临时安装状态或旧版数值不适用于所有版本。
+以上功能都可以独立于 PC 界面开关生效。对照时应同时覆盖主开关开启和关闭两种情况。历史记录中提到的旧版开关联动、临时安装状态或旧版数值不适用于所有版本。
 
 ## UID 和派蒙菜单
 
@@ -21,6 +22,14 @@
 使用相同角色和相同近距离构图做开启、关闭、重新开启三次对照。检查普通淡出仍然有效、切换镜头后不会继续修改旧对象。仅观察到组件被识别，还不能证明近距离的画面正常。
 
 2026-11-16 的近镜头样本中，游戏的镜头因子保持约 0.510892，最终可见度依次为 1、0.510892、1。后来的 7.3 维护者复测只核对了两个组件和恢复计数。剧情、拍照及所有特殊角色状态尚未逐一覆盖。见[角色虚化测试](../tests/avatar_fade_test.cpp)。
+
+## 隐藏伤害跳字
+
+参考 [Fufu 的伤害显示开关](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/4955579d4a9e5211b694966e69f0dfd9bba8ed0c/FufuLauncher.UnlockerIsland/HideUI/HideUI.cpp#L278-L284)，只控制 `MonoParticleDamageTextContainer.ShowOneDamageText`。7.3 国服入口为 `0xab9dcd0`，国际服为 `0xa7a4aa0`。两服分别校验函数入口和读取栈参数的指令。普通伤害和自定义伤害数字共用这个入口，治疗、元素反应文字和计分各有独立入口。
+
+在「管理 → 画面」依次关闭、开启、关闭该选项，分别观察下一次普通伤害、暴击和自身受伤时的数字。检查治疗数字与元素反应文字始终可见。切换区服后核对开关各自保存。`damageTextState` 的两项分别是安装状态和开关值。状态 0 表示等待加载，1 表示已就绪，−1 表示指纹不匹配，−2 表示安装失败。
+
+[原生测试](../tests/damage_text_test.cpp)覆盖开关和参数转发，[指纹测试](../tests/feature_pins_test.cpp)覆盖两服校验和失败隔离。用户反馈 0.1.44 隐藏伤害跳字功能测试正常，未注明测试区服。
 
 ## 队伍配置
 

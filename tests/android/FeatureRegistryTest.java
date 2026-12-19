@@ -23,7 +23,7 @@ public final class FeatureRegistryTest {
             + "render_width render_height target_fps system_fps_unlock effect_enhance veg_percent render_path "
             + "render_capture look_refresh skip_team_loading disable_character_fade "
             + "developer_level pickup_mask pickup_list pickup_names skip_teleport_animation "
-            + "fov_enabled fov_value fov_preserve_aim disable_burst_anim disable_fog";
+            + "fov_enabled fov_value fov_preserve_aim disable_burst_anim disable_fog hide_damage_text";
 
     private static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
@@ -62,6 +62,7 @@ public final class FeatureRegistryTest {
             for (String key : COLUMNS.split(" ")) check(c.getColumnIndex(key) >= 0, "missing " + key);
             if (!internal) check(c.getColumnCount() == COLUMNS.split(" ").length, "unexpected public configuration field");
             check(Feature.flag(c,"enabled") && Feature.flag(c,"capture"), "input defaults");
+            check(!Feature.flag(c, "hide_damage_text"), "damage text visible by default");
             check(!Feature.flag(c,"portable_daily") && !Feature.flag(c,"hide_uid"), "level gates");
             check(c.getFloat(c.getColumnIndexOrThrow("fov_value")) == 90f
                     && c.getInt(c.getColumnIndexOrThrow("veg_percent")) == 100
@@ -73,6 +74,7 @@ public final class FeatureRegistryTest {
 
     private static void backendSwitches(FeatureRegistry registry) throws JSONException {
         Prefs local = new Prefs();
+        local.values.put("hide_damage_text", true);
         Bundle runtime = new Bundle();
         runtime.putInt("proxy_port", 12345);
         runtime.putString("proxy_token", "test-endpoint");
@@ -92,6 +94,7 @@ public final class FeatureRegistryTest {
                 JSONObject stored = new JSONObject(raw).getJSONObject("values");
                 for (String key : runtime.keySet()) check(!stored.has(key), "persisted runtime field " + key);
                 GameConfig config = GameConfig.decode(raw);
+                check(config.flag("hide_damage_text"), "damage text independent of backend and level " + label);
                 check(config.flag("portable_daily") == (level >= 1) && config.flag("qr_login") == (level >= 1),
                         "effective shortcut and login flags " + label);
                 check(config.reporting == reporting && config.touchpad == touchpad
@@ -166,6 +169,7 @@ public final class FeatureRegistryTest {
         String reporting = registry.config(local.prefs, Settings.GAME).encode();
         local.values.put(Settings.REPORT_ENABLED, false);
         local.values.put(Settings.TOUCHPAD_COMPAT, true);
+        local.values.put("hide_damage_text", true);
         String touchpad = registry.config(local.prefs, Settings.GAME_OS).encode();
         String disabled = registry.config(new Prefs().prefs, Settings.GAME_OS).encode();
 
@@ -188,13 +192,23 @@ public final class FeatureRegistryTest {
         check(changes[0] == 0 && changes[1] == 1 && RemoteSettings.get(Settings.GAME) == initial
                 && global != null && global.touchpad && !global.reporting && !global.flag("qr_login"),
                 "OS update isolated from CN");
+        check(global.flag("hide_damage_text") && !initial.flag("hide_damage_text"), "damage text per region");
+
+        JSONObject legacy = new JSONObject(reporting);
+        legacy.getJSONObject("values").remove("hide_damage_text");
+        cn.publish(GameConfig.KEY, legacy.toString());
+        GameConfig upgraded = RemoteSettings.get(Settings.GAME);
+        check(upgraded != null && upgraded.reporting && !upgraded.flag("hide_damage_text"),
+                "legacy snapshot keeps damage text");
 
         JSONObject partial = new JSONObject(reporting);
         partial.getJSONObject("values").remove("fov_value");
         JSONObject wrongType = new JSONObject(reporting);
         wrongType.getJSONObject("values").put("enabled", "invalid");
+        JSONObject badDamage = new JSONObject(reporting);
+        badDamage.getJSONObject("values").put("hide_damage_text", "true");
         String badFlag = new JSONObject(reporting).put(Settings.TOUCHPAD_COMPAT, "true").toString();
-        for (String bad : new String[]{"\uFFFD{", partial.toString(), wrongType.toString(), badFlag}) {
+        for (String bad : new String[]{"\uFFFD{", partial.toString(), wrongType.toString(), badDamage.toString(), badFlag}) {
             int before = changes[0];
             cn.publish(GameConfig.KEY, bad);
             check(changes[0] == before + 1 && RemoteSettings.get(Settings.GAME) == null, "invalid snapshot discarded");
@@ -207,6 +221,7 @@ public final class FeatureRegistryTest {
         cn.publish(null, null);
         os.publish(GameConfig.KEY, disabled);
         check(RemoteSettings.get(Settings.GAME) == null && !RemoteSettings.get(Settings.GAME_OS).needsBackend()
+                && !RemoteSettings.get(Settings.GAME_OS).flag("hide_damage_text")
                 && changes[0] == cnChanges + 1 && changes[1] == 2, "clear and disable notifications");
     }
 
@@ -246,17 +261,21 @@ public final class FeatureRegistryTest {
         Bundle report = new Bundle();
         report.putIntArray("state", new int[]{2});
         report.putIntArray("fovState", new int[8]);
+        report.putIntArray("damageTextState", new int[]{1, 1});
         report.putIntArray("systemFpsState", new int[4]);
         registry.accept(report);
         report.putIntArray("fovState", new int[3]);
+        report.putIntArray("damageTextState", new int[]{0});
         registry.accept(report);
         Bundle diag = new Bundle();
         registry.diagnostics(diag);
         check(diag.getIntArray("state").length == 1, "legacy short state");
         check(diag.getIntArray("fovState").length == 8, "reject malformed state");
+        check(diag.getIntArray("damageTextState")[1] == 1, "retain valid damage text state");
         check(!diag.containsKey("systemFpsState"), "system-only field");
         registry.clear();
         check(FovFeature.FOV_STATE.get().length == 0, "clear on region change");
+        check(DamageTextFeature.DAMAGE_TEXT_STATE.get().length == 0, "clear damage text state on region change");
         registry.register(new Feature() {
             @Override void write(FeatureConfig row) { row.put("test_key", 7); }
         });
