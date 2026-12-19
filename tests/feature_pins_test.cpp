@@ -1,4 +1,5 @@
 // Exercise production installation against a sparse, non-executable fake library.
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <sys/mman.h>
@@ -22,7 +23,7 @@ void simulate(P mismatch,P failure=0){
 }
 void exercise(const profile::Profile& config){
     profile::active=&config;
-    const size_t size=profile::active->singletonRoot+0x1000;
+    const size_t size=std::max(config.singletonRoot,config.underwaterMaskFlag)+0x1000;
     image=(P)mmap(nullptr,size,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
     assert(image!=(P)MAP_FAILED);
     hookFunction=fakeHook;
@@ -32,11 +33,23 @@ void exercise(const profile::Profile& config){
     seed(config.teleportPins);
     seed(config.fovPins);seed(config.eventCameraPins);seed(config.fogPins);
     seed(config.damageTextPins);
+    seed(config.underwaterMaskPins);
     simulate(0);
     assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1&&damageText::status==1);
+    assert(underwaterMask::status==1);
+    for(const auto& pin:config.underwaterMaskPins){
+        simulate(pin.rva);
+        assert(underwaterMask::status==-1&&tickInstalled&&damageText::status==1);
+    }
+    write<uint8_t>(image+config.underwaterMaskFlag,2);
+    simulate(0);
+    assert(underwaterMask::status==-1&&tickInstalled);
+    write<uint8_t>(image+config.underwaterMaskFlag,1);
+    simulate(0,config.underwaterLateTick);
+    assert(underwaterMask::status==-2&&tickInstalled&&damageText::status==1);
     for(const auto& pin:config.damageTextPins){
         simulate(pin.rva);
-        assert(damageText::status==-1&&tickInstalled&&fogStatus==1);
+        assert(damageText::status==-1&&tickInstalled&&fogStatus==1&&underwaterMask::status==1);
     }
     simulate(0,config.showOneDamageText);
     assert(damageText::status==-2&&tickInstalled&&fogStatus==1);
@@ -96,7 +109,7 @@ void exercise(const profile::Profile& config){
     assert(!Java_com_qi_vovotool_NativeBridge_expeditionKey(nullptr,nullptr,true));
     assert(!expeditionPending);
     simulate(profile::active->tick);
-    assert(!tickInstalled&&stage==-1&&damageText::status==1);
+    assert(!tickInstalled&&stage==-1&&damageText::status==1&&underwaterMask::status==1);
     for(P rva:{profile::active->tick,profile::active->keyboardUpdate}){
         simulate(0,rva);
         assert(!tickInstalled&&stage==-2);

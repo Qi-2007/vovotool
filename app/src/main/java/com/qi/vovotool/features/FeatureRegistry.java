@@ -31,6 +31,7 @@ final class FeatureRegistry {
         register(new TeleportAnimationFeature());
         register(new AvatarFadeFeature());
         register(new DamageTextFeature());
+        register(new UnderwaterMaskFeature());
         register(new AutoPickupFeature());
         register(new FovFeature());
         register(new EventCameraFeature());

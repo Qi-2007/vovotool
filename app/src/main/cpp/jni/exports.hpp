@@ -19,6 +19,7 @@
 #include "look_sensitivity.hpp"
 #include "avatar_fade.hpp"
 #include "damage_text.hpp"
+#include "underwater_mask.hpp"
 #include "fov.hpp"
 #include "event_camera.hpp"
 #include "fog.hpp"

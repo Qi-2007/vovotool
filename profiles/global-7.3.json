@@ -8,7 +8,8 @@
     "singletonRoot": "0x15d04f28",
     "menuTapDownTypeSlot": "0x15d27490",
     "menuTapClickTypeSlot": "0x15d274a0",
-    "fogSettingsSlot": "0x1629f788"
+    "fogSettingsSlot": "0x1629f788",
+    "underwaterMaskFlag": "0x15d19d80"
   },
   "layout": {
     "rootManager": "0x90e0",
@@ -666,6 +667,28 @@
       "name": "damageTextArgs",
       "rva": 175786728,
       "bytes": "e8234639fb034639fa03072af703062a"
+    }
+  ],
+  "underwaterMask": [
+    {
+      "name": "underwaterLateTick",
+      "rva": 148519740,
+      "bytes": "ffc300d1e80b00fdfe0f00f9f44f02a9"
+    },
+    {
+      "name": "underwaterUpdateCalls",
+      "rva": 148519964,
+      "bytes": "500500940041201ee00313aa76faff97"
+    },
+    {
+      "name": "underwaterDiveFlagRead",
+      "rva": 148525652,
+      "bytes": "b77b0690e80276392a2d41b934b10491"
+    },
+    {
+      "name": "underwaterSwimFlagRead",
+      "rva": 148514640,
+      "bytes": "a97b06f0611a41b97462049129017639"
     }
   ]
 }

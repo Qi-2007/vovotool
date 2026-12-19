@@ -7,7 +7,7 @@
 | 国服 | [cn-7.3.json](../profiles/cn-7.3.json) | `com.miHoYo.Yuanshen` | `4747e8f0e2caf1134bc77e435e18a0580ca09b51` |
 | 国际服 | [global-7.3.json](../profiles/global-7.3.json) | `com.miHoYo.GenshinImpact` | `fb64838841d8e283d2746dda269ef9269838a17f` |
 
-0.1.44 公开版的两份配置各包含 98 个指纹，其中两处用于校验[伤害跳字](feature-regression.md#隐藏伤害跳字)。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
+0.1.45 公开版的两份配置各包含 102 个指纹，其中两处用于校验[伤害跳字](feature-regression.md#隐藏伤害跳字)，四处用于校验[水下遮罩](feature-regression.md#禁用水下遮罩)。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
 
 ## 配置隔离
 
@@ -16,7 +16,7 @@
 
 ## 更新一个区服
 
-1. 只编辑该区服的 JSON。`slots` 记录单例和事件类型槽，`layout` 记录对象字段及引擎数据位置，`classes` 记录运行时校验用的混淆类名。各功能列表中的 `rva` 为十进制，`bytes` 为该位置的 16 字节十六进制指纹。这两个构建的代码段 RVA 与文件偏移相同。
+1. 只编辑该区服的 JSON。`slots` 记录单例、事件类型槽和静态变量地址，`layout` 记录对象字段及引擎数据位置，`classes` 记录运行时校验用的混淆类名。各功能列表中的 `rva` 为十进制，`bytes` 为该位置的 16 字节十六进制指纹。这两个构建的代码段 RVA 与文件偏移相同。
 2. 对照新版本的声明、调用点和原始 ARM64 库，复核参数、字段类型、偏移、槽位以及代码语义。更新 `version`、`buildId` 和 `sha256`。更换配置文件名时，同步修改生成器中的 `PROFILES`。新版本如果改变函数签名或对象关系，还需要修改实现和用例。
 3. 在仓库根目录执行下列命令，提交 JSON 与生成的 `app/src/main/cpp/profile.hpp`。不要手改头文件。日常构建只检查头文件是否同步，不需要游戏文件。
 

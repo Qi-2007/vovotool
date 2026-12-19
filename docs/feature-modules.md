@@ -17,7 +17,7 @@
 | 自动拾取 | AutoPickup | auto_pickup |
 | UID、队伍读条、传送 | UidVisibility、TeamLoading、TeleportAnimation | uid_visibility、team_loading、teleport_animation |
 | 角色虚化 | AvatarFade | avatar_fade |
-| 隐藏伤害跳字 | DamageText | damage_text |
+| 隐藏伤害跳字、禁用水下遮罩 | DamageText、UnderwaterMask，共用 GraphicsToggle | damage_text、underwater_mask |
 | 视场角、事件镜头、雾 | Fov、EventCamera、Fog | fov、event_camera、fog |
 | 图形总设置、分辨率、帧率、特效、植被 | Graphics、Resolution、FrameRate、Effects、Vegetation | graphics、resolution、frame_rate、effects、vegetation、vulkan_renderer |
 | 图像读回、渲染诊断 | Photo、RenderProbe | photo、render_probe |
@@ -29,7 +29,7 @@
 ## 添加公开功能
 
 1. 参考 [FogFeature](../app/src/main/java/com/qi/vovotool/features/FogFeature.java)，在同一目录写一个 `Feature` 子类，在注册表构造函数中注册。简单的本地设置只需实现 `build`。带快捷键的操作可以继承 `ShortcutFeature`。
-2. **持久设置** 在 `write` 中读取当前区服的 `config.prefs`，按需用 `Settings.effective` 判断功能等级，再用 `config.put` 写入有效值。`FeatureRegistry.config` 返回 [GameConfig](../app/src/main/java/com/qi/vovotool/GameConfig.java)。[FeatureConfig.COLUMNS](../app/src/main/java/com/qi/vovotool/features/FeatureConfig.java) 列出 38 个公共必填键，允许添加扩展键，键名不能重复。游戏启动及收到配置变更通知时调用 `apply`，按键名取值。
+2. **持久设置** 在 `write` 中读取当前区服的 `config.prefs`，按需用 `Settings.effective` 判断功能等级，再用 `config.put` 写入有效值。`FeatureRegistry.config` 返回 [GameConfig](../app/src/main/java/com/qi/vovotool/GameConfig.java)。[FeatureConfig.COLUMNS](../app/src/main/java/com/qi/vovotool/features/FeatureConfig.java) 列出 39 个公共必填键，允许添加扩展键，键名不能重复。游戏启动及收到配置变更通知时调用 `apply`，按键名取值。
 3. **运行状态** 通过 `FeatureState` 回传整数数组。指定唯一名称、长度和采集函数，通过构造函数传给 `super`。用 `FeatureUi.reportStatus` 或 `reportOnly` 创建默认隐藏的状态控件，在 `refresh` 中读取校验后的值。功能本身应能在关闭上报时正常应用设置。
 4. **一次性请求** 在 `localCall` 处理来自应用自身或 root 的命令，未识别时返回 `null`。通过 `commands` 把待执行的请求放入本次 `exchange` 的返回值，游戏端通过 `applyCommands` 接收，应用端在 `clear` 中清理。代理端口、令牌和临时请求均不写入持久设置。上报和触控板各自的启用条件见[后台通信与诊断](development-notes.md#后台通信与诊断)。
 5. 需要原生实现时，在 [features.hpp](../app/src/main/cpp/features.hpp) 引入对应头文件，按需接入初始化或更新函数。现有 JNI 声明保留在 `NativeBridge.java`，实现按功能拆到 `jni/` 并由 `jni/exports.hpp` 引入。新增 JNI 也可以在功能类内声明，导出名须与声明类匹配。

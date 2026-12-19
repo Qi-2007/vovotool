@@ -1,4 +1,5 @@
 #pragma once
+#include "temporary_field.hpp"
 namespace teleport {
 std::atomic<bool> requested{false};
 std::atomic<int> status{0},animations{0},fades{0},delays{0};
@@ -10,19 +11,6 @@ BlackScreen originalBlackScreen=nullptr;
 TransmitByServer originalByServer=nullptr;
 
 bool active(){return requested&&status==1&&windowFocused;}
-
-// Event objects can be shared by several listeners. Limit each override to the
-// original call, including exceptional exits, and preserve changes made by it.
-template<class T> struct TemporaryField {
-    P address;
-    T saved,replacement;
-    TemporaryField(P address,T saved,T replacement):address(address),saved(saved),replacement(replacement){
-        write<T>(address,replacement);
-    }
-    ~TemporaryField(){
-        if(read<T>(address,saved)==replacement)write<T>(address,saved);
-    }
-};
 
 bool onEvent(void* self,void* event,void* method){
     const auto& l=offsets();

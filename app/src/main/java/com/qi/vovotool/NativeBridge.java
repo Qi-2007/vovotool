@@ -53,6 +53,8 @@ public final class NativeBridge {
     public static native int[] avatarFadeState();
     public static native void configureDamageText(boolean hide);
     public static native int[] damageTextState();
+    public static native void configureUnderwaterMask(boolean disable);
+    public static native int[] underwaterMaskState();
     public static native void configureFov(boolean enabled,float value,boolean preserveAim);
     public static native int[] fovState();
     public static native void configureBurstAnimation(boolean enabled);

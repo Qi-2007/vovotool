@@ -7,6 +7,7 @@
 | 隐藏 UID | `hide_uid` | 开 | `uidState` |
 | 反角色虚化 | `disable_character_fade` | 开 | `avatarFadeState` |
 | 隐藏伤害跳字 | `hide_damage_text` | 关 | `damageTextState` |
+| 禁用水下遮罩 | `disable_underwater_mask` | 关 | `underwaterMaskState` |
 | 取消队伍读条 | `skip_team_loading` | 开 | `teamLoadingState` |
 
 以上功能都可以独立于 PC 界面开关生效。对照时应同时覆盖主开关开启和关闭两种情况。历史记录中提到的旧版开关联动、临时安装状态或旧版数值不适用于所有版本。
@@ -30,6 +31,19 @@
 在「管理 → 画面」依次关闭、开启、关闭该选项，分别观察下一次普通伤害、暴击和自身受伤时的数字。检查治疗数字与元素反应文字始终可见。切换区服后核对开关各自保存。`damageTextState` 的两项分别是安装状态和开关值。状态 0 表示等待加载，1 表示已就绪，−1 表示指纹不匹配，−2 表示安装失败。
 
 [原生测试](../tests/damage_text_test.cpp)覆盖开关和参数转发，[指纹测试](../tests/feature_pins_test.cpp)覆盖两服校验和失败隔离。用户反馈 0.1.44 隐藏伤害跳字功能测试正常，未注明测试区服。
+
+## 禁用水下遮罩
+
+参考 [Fufu 的水下遮罩实现](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/4955579d4a9e5211b694966e69f0dfd9bba8ed0c/FufuLauncher.UnlockerIsland/UnderwaterMask/UnderwaterMask.cpp)，在两服 7.3 的角色特效组件中定位到游泳与潜水共用的 `CLOSE_UNDER_WATER_MOSAIC` 标志。只在 `OJHDOPENONI.LateTick` 执行期间临时置位，让游戏自行移除已有遮罩并继续处理其他特效。游戏在对话期间已经置位时保留原值。
+
+| 区服 | LateTick RVA | 遮罩标志 RVA（单字节） |
+| --- | --- | --- |
+| 国服 | `0x86eb810` | `0x15ce3720` |
+| 国际服 | `0x8da3b3c` | `0x15d19d80` |
+
+[原生测试](../tests/underwater_mask_test.cpp)核对两处读指令的目标地址、热切换、嵌套调用和异常恢复。`underwaterMaskState` 的两项分别是安装状态和开关值，状态码与伤害跳字一致。实机回归时，分别在水面游泳和潜水时开启、关闭开关，检查遮罩消失和恢复、水花保留、出水后再次入水的表现。
+
+用户反馈 0.1.45 的「禁用水下遮罩」功能测试正常，未注明测试区服。
 
 ## 队伍配置
 
