@@ -24,7 +24,7 @@ public final class FeatureRegistryTest {
             + "render_capture look_refresh skip_team_loading disable_character_fade "
             + "developer_level pickup_mask pickup_list pickup_names skip_teleport_animation "
             + "fov_enabled fov_value fov_preserve_aim disable_burst_anim disable_fog hide_damage_text "
-            + "disable_underwater_mask disable_camera_collision";
+            + "disable_underwater_mask disable_camera_collision clock_speedup";
 
     private static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
@@ -80,6 +80,7 @@ public final class FeatureRegistryTest {
         local.values.put("hide_damage_text", true);
         local.values.put("disable_underwater_mask", true);
         local.values.put("disable_camera_collision", true);
+        local.values.put("clock_speedup", true);
         Bundle runtime = new Bundle();
         runtime.putInt("proxy_port", 12345);
         runtime.putString("proxy_token", "test-endpoint");
@@ -104,6 +105,8 @@ public final class FeatureRegistryTest {
                         "graphics toggles independent of backend and level " + label);
                 check(config.flag("portable_daily") == (level >= 1) && config.flag("qr_login") == (level >= 1),
                         "effective shortcut and login flags " + label);
+                check(config.flag("clock_speedup") == (level >= 1) && !config.flag("skip_teleport_animation"),
+                        "clock speedup level gate independent of teleport " + label);
                 check(config.reporting == reporting && config.touchpad == touchpad
                         && config.needsBackend() == (reporting || touchpad), "backend gate " + label);
                 int[] calls = {0};
@@ -218,7 +221,24 @@ public final class FeatureRegistryTest {
         check(changes[0] == 2 && !RemoteSettings.get(Settings.GAME).flag("disable_camera_collision"),
                 "live camera collision switch off");
 
+        Prefs clock = new Prefs();
+        clock.values.put(DeveloperMode.LEVEL_KEY, 1);
+        clock.values.put("skip_teleport_animation", true);
+        check(!registry.config(clock.prefs, Settings.GAME).flag("clock_speedup"),
+                "clock speedup off by default with teleport enabled");
+        clock.values.put("clock_speedup", true);
+        cn.publish(GameConfig.KEY, registry.config(clock.prefs, Settings.GAME).encode());
+        GameConfig fast = RemoteSettings.get(Settings.GAME);
+        check(fast.flag("clock_speedup") && !fast.needsBackend() && !global.flag("clock_speedup"),
+                "clock speedup live update isolated from OS");
+        clock.values.put("clock_speedup", false);
+        cn.publish(GameConfig.KEY, registry.config(clock.prefs, Settings.GAME).encode());
+        check(!RemoteSettings.get(Settings.GAME).flag("clock_speedup"), "clock speedup live switch off");
+
         JSONObject legacy = new JSONObject(reporting);
+        legacy.getJSONObject("values").remove("clock_speedup");
+        check(!GameConfig.decode(legacy.toString()).flag("clock_speedup"),
+                "0.1.46 snapshot keeps normal clock speed");
         legacy.getJSONObject("values").remove("disable_camera_collision");
         GameConfig old = GameConfig.decode(legacy.toString());
         check(!old.flag("disable_camera_collision") && old.flag("disable_underwater_mask"),
@@ -245,9 +265,11 @@ public final class FeatureRegistryTest {
         badMask.getJSONObject("values").put("disable_underwater_mask", "true");
         JSONObject badCamera = new JSONObject(reporting);
         badCamera.getJSONObject("values").put("disable_camera_collision", "true");
+        JSONObject badClock = new JSONObject(reporting);
+        badClock.getJSONObject("values").put("clock_speedup", "true");
         String badFlag = new JSONObject(reporting).put(Settings.TOUCHPAD_COMPAT, "true").toString();
         for (String bad : new String[]{"\uFFFD{", partial.toString(), wrongType.toString(),
-                badDamage.toString(), badMask.toString(), badCamera.toString(), badFlag}) {
+                badDamage.toString(), badMask.toString(), badCamera.toString(), badClock.toString(), badFlag}) {
             int before = changes[0];
             cn.publish(GameConfig.KEY, bad);
             check(changes[0] == before + 1 && RemoteSettings.get(Settings.GAME) == null, "invalid snapshot discarded");
@@ -303,12 +325,14 @@ public final class FeatureRegistryTest {
         report.putIntArray("damageTextState", new int[]{1, 1});
         report.putIntArray("underwaterMaskState", new int[]{1, 0});
         report.putIntArray("cameraCollisionState", new int[]{1, 1});
+        report.putIntArray("clockSpeedupState", new int[]{1, 1, 4});
         report.putIntArray("systemFpsState", new int[4]);
         registry.accept(report);
         report.putIntArray("fovState", new int[3]);
         report.putIntArray("damageTextState", new int[]{0});
         report.putIntArray("underwaterMaskState", new int[]{0, 1, 1});
         report.putIntArray("cameraCollisionState", new int[]{0});
+        report.putIntArray("clockSpeedupState", new int[]{1, 0});
         registry.accept(report);
         Bundle diag = new Bundle();
         registry.diagnostics(diag);
@@ -317,6 +341,7 @@ public final class FeatureRegistryTest {
         check(diag.getIntArray("damageTextState")[1] == 1, "retain valid damage text state");
         check(diag.getIntArray("underwaterMaskState")[1] == 0, "retain valid underwater mask state");
         check(diag.getIntArray("cameraCollisionState")[1] == 1, "retain valid camera collision state");
+        check(diag.getIntArray("clockSpeedupState")[2] == 4, "retain valid clock speedup count");
         check(!diag.containsKey("systemFpsState"), "system-only field");
         registry.clear();
         check(FovFeature.FOV_STATE.get().length == 0, "clear on region change");
@@ -324,6 +349,7 @@ public final class FeatureRegistryTest {
         check(UnderwaterMaskFeature.UNDERWATER_MASK_STATE.get().length == 0, "clear mask state on region change");
         check(CameraCollisionFeature.CAMERA_COLLISION_STATE.get().length == 0,
                 "clear camera collision state on region change");
+        check(ClockSpeedupFeature.CLOCK_SPEEDUP_STATE.get().length == 0, "clear clock state on region change");
         registry.register(new Feature() {
             @Override void write(FeatureConfig row) { row.put("test_key", 7); }
         });

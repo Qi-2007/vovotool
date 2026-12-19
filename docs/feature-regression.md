@@ -9,6 +9,7 @@
 | 隐藏伤害跳字 | `hide_damage_text` | 关 | `damageTextState` |
 | 禁用水下遮罩 | `disable_underwater_mask` | 关 | `underwaterMaskState` |
 | 禁用镜头碰撞处理 | `disable_camera_collision` | 关 | `cameraCollisionState` |
+| 快速调整时间 | `clock_speedup` | 关 | `clockSpeedupState` |
 | 取消队伍读条 | `skip_team_loading` | 开 | `teamLoadingState` |
 
 以上功能都可以独立于 PC 界面开关生效。对照时应同时覆盖主开关开启和关闭两种情况。历史记录中提到的旧版开关联动、临时安装状态或旧版数值不适用于所有版本。
@@ -55,6 +56,16 @@
 [原生测试](../tests/camera_collision_test.cpp)覆盖两服页面识别、镜头模式、参数转发、开关和异常恢复。实机回归时让角色背靠墙，保持镜头距离并转动视角，对照开关前后镜头是否自动拉近。再检查进入地图、祈愿和拍照页面后返回的表现。
 
 用户反馈 0.1.46 的「禁用镜头碰撞处理」功能测试正常，未注明测试区服。
+
+## 快速调整时间
+
+参考 [Fufu 的时钟页面实现](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/4955579d4a9e5211b694966e69f0dfd9bba8ed0c/FufuLauncher.UnlockerIsland/Core/Hooks.cpp#L177-L230)。在高级功能等级的「管理 → 其他功能」中开启。游戏窗口有焦点且派蒙时钟已进入调时动画时生效。确认、选择目标时刻、结束动画和恢复镜头都由游戏处理，模块不会强制关闭时钟页。
+
+7.3 两服的 `LevelTimeManager.TargetTick` 入口分别是国服 `0xcbc10c0` 和国际服 `0xcc3a56c`。核对 Clock 状态和完成回调所指向的页面，兼容直接回调和两种捕获页面的镜头回调。页面已加载、正在调时且未关闭时，在原调用期间将动画进度 `_targetTickTime` 推进到 `_targetInternalHour`。保留游戏自己的完成分支和状态复位。`clockSpeedupState` 依次记录安装状态、有效开关和加速完成次数。
+
+[隔离测试](../tests/clock_speedup_test.cpp)覆盖两服页面状态、回调归属、跨日、失焦和异常恢复。实机回归时分别比较同日与跨日调时，确认时钟可再次操作、镜头恢复正常。取消选择、剧情调时和禁止调时场景应保持原行为。
+
+用户反馈 0.1.47 的「快速调整时间」功能测试正常，未注明测试区服。
 
 ## 队伍配置
 

@@ -26,7 +26,7 @@ public final class DeveloperModeTest {
         DeveloperMode zeroEight=new DeveloperMode(0);taps(zeroEight,8);check(zeroEight.finishTaps(2000)==0,"overshooting initial five stays zero");
         DeveloperMode gap=new DeveloperMode(0);gap.tap(0);for(int i=0;i<4;i++)gap.tap(2000+i*100);check(gap.finishTaps(3300)==0,"long gap starts new sequence");gap.tap(2400);check(gap.finishTaps(3400)==1,"new fifth tap completes sequence");
         String[] portable={"portable_craft","portable_daily","portable_expedition"};
-        String[] other={"hide_uid","qr_login","skip_team_loading","auto_pickup","skip_teleport_animation"};
+        String[] other={"hide_uid","qr_login","skip_team_loading","auto_pickup","skip_teleport_animation","clock_speedup"};
         for(int level=0;level<=2;level++){
             for(String key:portable)check(DeveloperMode.allowed(level,key)==(level>0),"portable gate "+key);
             for(String key:other)check(DeveloperMode.allowed(level,key)==(level>0),"other gate "+key);

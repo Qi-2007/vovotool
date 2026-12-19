@@ -75,6 +75,10 @@
 
 回到大世界可操作状态后按对应的快捷键即可使用。默认按键和状态说明见[便携功能](docs/portable-tools.md)。
 
+### 快速调整时间
+
+在高级功能等级下，打开 **管理 → 其他功能 → 快速调整时间**。进入派蒙菜单的时钟，选好时间并确认，游戏开始调时后会跳过指针转动的等待。原有调时限制和镜头过渡保留。开关默认关闭，可在游戏运行时切换。
+
 ### 扫码登录（仅国服）
 
 在 **管理 → 其他功能** 中开启扫码登录后，点击游戏账号弹窗左上角的「扫码登录」，使用手机原神或米游社扫描并确认。二维码过期后可点击刷新。若确认后无法登录，见[扫码登录排查](docs/qr-login.md)。
@@ -125,7 +129,7 @@ python tools/build.py
 
 - LSPosed：模块加载与 Native Hook API。
 - SukiSU：应用配色、设置卡片与胶囊导航的设计参考。
-- [FufuLauncher.UnlockerIsland](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland) 提供了便携入口、UID 显示、隐藏伤害跳字、禁用水下遮罩和禁用镜头碰撞处理的实现参考。
+- [FufuLauncher.UnlockerIsland](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland) 提供了便携入口、UID 显示、隐藏伤害跳字、禁用水下遮罩、禁用镜头碰撞处理和快速调整时间的实现参考。
 - Genshin Impact_reshook：图形设置的功能参考。
 
 ## 许可

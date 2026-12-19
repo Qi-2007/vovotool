@@ -125,7 +125,18 @@
     "handbookReturnSlot": "0x5a0",
     "collisionCameraMode": "0x240",
     "collisionSkip": "0x291",
-    "collisionEventTarget": "0x293"
+    "collisionEventTarget": "0x293",
+    "clockState": "0x84",
+    "clockCallback": "0x18",
+    "clockCallbackOwner": "0x40",
+    "clockStampPage": "0x18",
+    "clockHourPage": "0x20",
+    "clockView": "0x238",
+    "clockAdjusting": "0x265",
+    "clockClosing": "0x266",
+    "clockCanUse": "0xd6",
+    "clockElapsed": "0x70",
+    "clockDuration": "0x74"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -144,7 +155,10 @@
     "normalMode": "FNGDMBOADBN",
     "transmitHandler": "JBPPFDEEFCJ",
     "transmitEvent": "KMPJOPKPKMC",
-    "handbook": "GNMMNOFCNOF"
+    "handbook": "GNMMNOFCNOF",
+    "clockPage": "LPNHGKICPCJ",
+    "clockStampCallback": "JPFBPHIEHLA",
+    "clockHourCallback": "ANGNIMMINFN"
   },
   "functions": [
     {
@@ -714,6 +728,58 @@
       "name": "cameraCollisionEvent",
       "rva": 143339188,
       "bytes": "a84e4a391f050071c1080054a8fa40f9"
+    }
+  ],
+  "clockSpeedup": [
+    {
+      "name": "clockTargetTick",
+      "rva": 213651648,
+      "bytes": "e80f1efcfe4f01a9088404d0f30300aa"
+    },
+    {
+      "name": "clockReadElapsed",
+      "rva": 213651756,
+      "bytes": "0109211e0008221e640a4e2d4228211e"
+    },
+    {
+      "name": "clockReadDuration",
+      "rva": 213651764,
+      "bytes": "640a4e2d4228211e2128231e0428241e"
+    },
+    {
+      "name": "clockCompare",
+      "rva": 213651780,
+      "bytes": "618e00bd8020221e640a0e2d8b000054"
+    },
+    {
+      "name": "clockFinishBranch",
+      "rva": 213651792,
+      "bytes": "8b000054e00313aa3afbff9700e4002f"
+    },
+    {
+      "name": "clockCheckState",
+      "rva": 213646936,
+      "bytes": "688640b91f050071a1020054680e40f9"
+    },
+    {
+      "name": "clockDispatch",
+      "rva": 213646956,
+      "bytes": "090d40f9002140f9011540f920013fd6"
+    },
+    {
+      "name": "clockCheckPage",
+      "rva": 206133372,
+      "bytes": "689a4939a802003768c241b91f0d0071"
+    },
+    {
+      "name": "clockBeginAdjust",
+      "rva": 206133392,
+      "bytes": "28008052e00313aa6896093981f5ff97"
+    },
+    {
+      "name": "clockRestoreView",
+      "rva": 206129460,
+      "bytes": "c80200b429008052e00313aa09590339"
     }
   ]
 }

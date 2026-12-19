@@ -16,6 +16,7 @@
 #include "map_mouse.hpp"
 #include "team_loading.hpp"
 #include "teleport_animation.hpp"
+#include "clock_speedup.hpp"
 #include "avatar_fade.hpp"
 #include "damage_text.hpp"
 #include "underwater_mask.hpp"
@@ -55,6 +56,7 @@ void installFeatures(P address) {
     installTeamLoading(address);
     installHandbookDaily(address);
     teleport::installHooks(address);
+    clockSpeedup::install(address);
 #ifdef VOVOTOOL_INTERNAL
     internal::install(address);
 #endif
