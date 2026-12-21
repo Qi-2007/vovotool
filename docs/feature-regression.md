@@ -9,6 +9,7 @@
 | 隐藏伤害跳字 | `hide_damage_text` | 关 | `damageTextState` |
 | 禁用水下遮罩 | `disable_underwater_mask` | 关 | `underwaterMaskState` |
 | 禁用镜头碰撞处理 | `disable_camera_collision` | 关 | `cameraCollisionState` |
+| 禁用攀爬镜头回正 | `disable_climb_recenter` | 关 | `climbRecenterState` |
 | 快速调整时间 | `clock_speedup` | 关 | `clockSpeedupState` |
 | 取消队伍读条 | `skip_team_loading` | 开 | `teamLoadingState` |
 
@@ -58,6 +59,14 @@
 [原生测试](../tests/camera_collision_test.cpp)覆盖两服页面识别、攀爬和落地、镜头模式、参数转发、开关和异常恢复。实机回归时让角色背靠墙，保持镜头距离并转动视角，对照开关前后镜头是否自动拉近。再检查进入地图、祈愿和拍照页面后返回的表现。
 
 用户反馈 0.1.46 的「禁用镜头碰撞处理」功能测试正常，未注明测试区服。
+
+## 禁用攀爬镜头回正
+
+0.2.4 在「管理 → 画面」增加独立开关，默认关闭，按区服保存。7.3 的 `FollowRotateParallel` 更新入口为国服 `0xeab2f44`、国际服 `0xd99a37c`。校验动作面板和旋转逻辑后，仅当主界面动作面板为 Climb、跟随镜头为 Parallel 时，在更新期间临时设置手动旋转标志。游戏继续处理转向输入和俯仰限制。原函数返回后恢复标志，开关不依赖镜头碰撞或 PC 键鼠设置。
+
+魅族 20 Pro 国服 7.3 上同时开启两个开关，起攀时记录到跟随镜头更新后的自动旋转标志为 0。用户反馈 0.2.4 攀爬镜头实机测试正常。国际服完成静态校验和隔离测试。
+
+[原生测试](../tests/climb_recenter_test.cpp)检查两服、独立开关、手动转向输入、主界面限制和异常退出。实机回归时从斜侧视角松开镜头控制后起攀，检查能否保持方向，再手动转向、落地。关闭开关再起攀，确认恢复游戏行为。
 
 ## 快速调整时间
 

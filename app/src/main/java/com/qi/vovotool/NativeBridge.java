@@ -59,6 +59,8 @@ public final class NativeBridge {
     public static native int[] underwaterMaskState();
     public static native void configureCameraCollision(boolean disabled);
     public static native int[] cameraCollisionState();
+    public static native void configureClimbRecenter(boolean disabled);
+    public static native int[] climbRecenterState();
     public static native void configureFov(boolean enabled,float value,boolean preserveAim);
     public static native int[] fovState();
     public static native void configureBurstAnimation(boolean enabled);

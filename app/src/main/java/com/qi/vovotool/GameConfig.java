@@ -46,6 +46,7 @@ final class GameConfig {
         values.putIfAbsent(DamageTextFeature.KEY, 0);
         values.putIfAbsent(UnderwaterMaskFeature.KEY, 0);
         values.putIfAbsent(CameraCollisionFeature.KEY, 0);
+        values.putIfAbsent(ClimbRecenterFeature.KEY, 0);
         values.putIfAbsent(ClockSpeedupFeature.KEY, 0);
         // Reject partial updates and malformed snapshots before enabling either channel.
         for (String key : FeatureConfig.COLUMNS) {

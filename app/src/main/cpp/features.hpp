@@ -22,6 +22,7 @@
 #include "damage_text.hpp"
 #include "underwater_mask.hpp"
 #include "camera_collision.hpp"
+#include "climb_recenter.hpp"
 #include "auto_pickup.hpp"
 #include "pc_input.hpp"
 #include "focus_guard.hpp"
@@ -54,6 +55,7 @@ void installFeatures(P address) {
     damageText::install(address);
     underwaterMask::install(address);
     cameraCollision::install(address);
+    climbRecenter::install(address);
     installTeamLoading(address);
     installHandbookDaily(address);
     mapResin::install(address);

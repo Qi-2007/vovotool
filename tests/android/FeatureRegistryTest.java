@@ -24,7 +24,7 @@ public final class FeatureRegistryTest {
             + "render_capture look_refresh skip_team_loading disable_character_fade "
             + "developer_level pickup_mask pickup_list pickup_names skip_teleport_animation "
             + "fov_enabled fov_value fov_preserve_aim disable_burst_anim disable_fog hide_damage_text "
-            + "disable_underwater_mask disable_camera_collision clock_speedup";
+            + "disable_underwater_mask disable_camera_collision clock_speedup disable_climb_recenter";
 
     private static void check(boolean ok, String label) {
         if (!ok) throw new AssertionError(label);
@@ -65,6 +65,7 @@ public final class FeatureRegistryTest {
             check(Feature.flag(c,"enabled") && Feature.flag(c,"capture"), "input defaults");
             check(!Feature.flag(c, "hide_damage_text"), "damage text visible by default");
             check(!Feature.flag(c, "disable_underwater_mask"), "underwater mask visible by default");
+            check(!Feature.flag(c, "disable_climb_recenter"), "climb recenter enabled by default");
             check(!Feature.flag(c, "disable_camera_collision"), "camera collision enabled by default");
             check(!Feature.flag(c,"portable_daily") && !Feature.flag(c,"hide_uid"), "level gates");
             check(c.getFloat(c.getColumnIndexOrThrow("fov_value")) == 90f
@@ -221,6 +222,15 @@ public final class FeatureRegistryTest {
         check(changes[0] == 2 && !RemoteSettings.get(Settings.GAME).flag("disable_camera_collision"),
                 "live camera collision switch off");
 
+        camera.values.put("disable_climb_recenter", true);
+        cn.publish(GameConfig.KEY, registry.config(camera.prefs, Settings.GAME).encode());
+        GameConfig climb = RemoteSettings.get(Settings.GAME);
+        check(climb.flag("disable_climb_recenter") && !climb.flag("disable_camera_collision")
+                && !global.flag("disable_climb_recenter") && !climb.needsBackend(), "independent climb recenter");
+        camera.values.put("disable_climb_recenter", false);
+        cn.publish(GameConfig.KEY, registry.config(camera.prefs, Settings.GAME).encode());
+        check(!RemoteSettings.get(Settings.GAME).flag("disable_climb_recenter"), "restore climb recenter");
+
         Prefs clock = new Prefs();
         clock.values.put(DeveloperMode.LEVEL_KEY, 1);
         clock.values.put("skip_teleport_animation", true);
@@ -236,6 +246,8 @@ public final class FeatureRegistryTest {
         check(!RemoteSettings.get(Settings.GAME).flag("clock_speedup"), "clock speedup live switch off");
 
         JSONObject legacy = new JSONObject(reporting);
+        legacy.getJSONObject("values").remove("disable_climb_recenter");
+        check(!GameConfig.decode(legacy.toString()).flag("disable_climb_recenter"), "old snapshot defaults");
         legacy.getJSONObject("values").remove("clock_speedup");
         check(!GameConfig.decode(legacy.toString()).flag("clock_speedup"),
                 "0.1.46 snapshot keeps normal clock speed");
@@ -265,11 +277,13 @@ public final class FeatureRegistryTest {
         badMask.getJSONObject("values").put("disable_underwater_mask", "true");
         JSONObject badCamera = new JSONObject(reporting);
         badCamera.getJSONObject("values").put("disable_camera_collision", "true");
+        JSONObject badClimb = new JSONObject(reporting);
+        badClimb.getJSONObject("values").put("disable_climb_recenter", "true");
         JSONObject badClock = new JSONObject(reporting);
         badClock.getJSONObject("values").put("clock_speedup", "true");
         String badFlag = new JSONObject(reporting).put(Settings.TOUCHPAD_COMPAT, "true").toString();
         for (String bad : new String[]{"\uFFFD{", partial.toString(), wrongType.toString(),
-                badDamage.toString(), badMask.toString(), badCamera.toString(), badClock.toString(), badFlag}) {
+                badDamage.toString(), badMask.toString(), badCamera.toString(), badClimb.toString(), badClock.toString(), badFlag}) {
             int before = changes[0];
             cn.publish(GameConfig.KEY, bad);
             check(changes[0] == before + 1 && RemoteSettings.get(Settings.GAME) == null, "invalid snapshot discarded");

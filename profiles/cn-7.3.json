@@ -158,7 +158,11 @@
     "cameraPairMap": "0x168",
     "cameraPairEntries": "0x28",
     "pairedUnityCamera": "0x530",
-    "collisionPanelState": "0x2c8"
+    "collisionPanelState": "0x2c8",
+    "followCameraMode": "0x13c",
+    "followPreviousMode": "0x140",
+    "followManualRotation": "0x4ff",
+    "followAutoRotation": "0x548"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -929,6 +933,43 @@
       "name": "climbPanelStateWrite",
       "rva": 177249320,
       "bytes": "93ca02b96cf0ff97689f05d000a547f9"
+    }
+  ],
+  "climbRecenter": [
+    {
+      "name": "climbFollowTick",
+      "rva": 246099780,
+      "bytes": "ff8306d1ef3b116ded33126deb2b136d"
+    },
+    {
+      "name": "climbFollowMode",
+      "rva": 246098440,
+      "bytes": "283c41b91f050071e0179f1afe4fc1a8"
+    },
+    {
+      "name": "climbFollowPrevious",
+      "rva": 246100020,
+      "bytes": "784241b9e22700fd01086f1e0b096f1e"
+    },
+    {
+      "name": "climbManualInput",
+      "rva": 246100440,
+      "bytes": "69fe533921c0221e290100522901162a"
+    },
+    {
+      "name": "climbFollowBranch",
+      "rva": 246100472,
+      "bytes": "a94d003669225539a94d0036687e40b9"
+    },
+    {
+      "name": "climbFollowClear",
+      "rva": 246102956,
+      "bytes": "7f2215399f7600f9a99003f0898a40fd"
+    },
+    {
+      "name": "climbManualOrbit",
+      "rva": 246101256,
+      "bytes": "080b40f90003c03de117c03d889a00f9"
     }
   ]
 }
