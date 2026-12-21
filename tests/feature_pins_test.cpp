@@ -52,6 +52,7 @@ void exercise(const profile::Profile& config){
     seed(config.pickupPins);
     seed(config.teleportPins);
     seed(config.clockSpeedupPins);
+    seed(config.fovZoomPins);
     seed(config.fovPins);seed(config.eventCameraPins);seed(config.fogPins);
     seed(config.damageTextPins);
     seed(config.underwaterMaskPins);
@@ -59,6 +60,11 @@ void exercise(const profile::Profile& config){
     simulate(0);
     assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1&&damageText::status==1);
     assert(underwaterMask::status==1&&cameraCollision::status==1);
+    assert(fovZoom::ready);
+    for(const auto& pin:config.fovZoomPins){
+        simulate(pin.rva);
+        assert(!fovZoom::ready&&fovStatus==1&&tickInstalled);
+    }
     for(const auto& pin:config.cameraCollisionPins){
         simulate(pin.rva);
         assert(cameraCollision::status==-1&&tickInstalled&&underwaterMask::status==1&&fovStatus==1);

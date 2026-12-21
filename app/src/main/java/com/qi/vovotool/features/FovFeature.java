@@ -43,7 +43,7 @@ final class FovFeature extends Feature {
                 c, parent, "保留瞄准/近景镜头（原视场角 ≤30° 不修改）", p.getBoolean(FOV_PRESERVE_AIM, true));
         preserveAim.setOnCheckedChangeListener(
                 (v, checked) -> p.edit().putBoolean(FOV_PRESERVE_AIM, checked).apply());
-        label(c, parent, "同时作用于游戏主镜头与脚本镜头，保存后无需重启游戏。", 14);
+        label(c, parent, "同时作用于游戏主镜头与脚本镜头。联动双镜头以目标视场角为起点，保留游戏的缩放倍率。保存后无需重启游戏。", 14);
         Button save = new Button(c);
         save.setText("保存目标视场角");
         parent.addView(save);

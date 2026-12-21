@@ -148,7 +148,16 @@
     "materialClickAction": "0x18",
     "materialClickMode": "0x20",
     "shopMaterialId": "0x60",
-    "cameraDualMode": "0xac4"
+    "cameraDualMode": "0xac4",
+    "rootSceneMode": "0x9380",
+    "sceneModeController": "0x130",
+    "splitViewMode": "0xb8",
+    "splitBaseFov": "0x98",
+    "splitCurrentFov": "0x94",
+    "fovStateCamera": "0x40",
+    "cameraPairMap": "0x168",
+    "cameraPairEntries": "0x28",
+    "pairedUnityCamera": "0x530"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -172,7 +181,9 @@
     "clockStampCallback": "JPFBPHIEHLA",
     "clockHourCallback": "ANGNIMMINFN",
     "worldMap": "KHFBDBNAIDJ",
-    "materialClick": "BJINDGDNHLM"
+    "materialClick": "BJINDGDNHLM",
+    "sceneModeManager": "KHFPCFCEFAI",
+    "splitController": "IHDKOGBGCEB"
   },
   "functions": [
     {
@@ -868,6 +879,43 @@
       "name": "graphicsLayerDisable",
       "rva": 151976124,
       "bytes": "ff4302d1fe3300f9f65707a9f44f08a9"
+    }
+  ],
+  "fovZoom": [
+    {
+      "name": "zoomControllerAccess",
+      "rva": 229791740,
+      "bytes": "09709252086969f8280200b4089940f9"
+    },
+    {
+      "name": "zoomInitialAngle",
+      "rva": 225199204,
+      "bytes": "609a40bd609600bdcdffff17483004d0"
+    },
+    {
+      "name": "zoomAdjustment",
+      "rva": 225205464,
+      "bytes": "019440bd02c040bdf30300aa2038201e"
+    },
+    {
+      "name": "zoomCameraAccess",
+      "rva": 132760276,
+      "bytes": "802240f9400d00b4080840f9681600b4"
+    },
+    {
+      "name": "zoomPairAccess",
+      "rva": 265516960,
+      "bytes": "00b440f9600400b4480903b0e2230091"
+    },
+    {
+      "name": "zoomEntryAccess",
+      "rva": 190236180,
+      "bytes": "130c40f9151440f9d30600b52a1b40b9"
+    },
+    {
+      "name": "zoomPairCamera",
+      "rva": 220802724,
+      "bytes": "009842f9c0035fd6fe4fbfa9684f0490"
     }
   ]
 }
