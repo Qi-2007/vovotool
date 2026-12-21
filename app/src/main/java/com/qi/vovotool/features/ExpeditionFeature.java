@@ -21,7 +21,8 @@ final class ExpeditionFeature extends ShortcutFeature {
         LinearLayout layout = ui.card(ui.portable);
         ui.toggle(layout, "随身探索派遣", "portable_expedition", true);
         ui.shortcuts.add(ui, layout, "expedition");
-        ui.text(layout, "支持普通按键及Shift 组合键。在大世界可操作状态下打开原生探索派遣界面。", 14);
+        ui.text(layout, "点击大地图左侧的「探索派遣奖励」即可打开探索派遣页面。关闭此功能可恢复原来的地图导航。", 14);
+        ui.text(layout, "触屏可直接使用。启用原生键鼠后，也可在大世界按快捷键打开探索派遣页面。", 14);
         expeditionState = ui.reportStatus(layout);
     }
 
@@ -33,6 +34,9 @@ final class ExpeditionFeature extends ShortcutFeature {
                 expeditionState.setText("随身探索派遣未启用");
             else
                 switch (expedition[0]) {
+                    case -7:
+                        expeditionState.setText("地图派遣奖励提示保持原样，仍可使用探索派遣快捷键");
+                        break;
                     case -6:
                         expeditionState.setText("探索派遣适配校验失败，本次未启用");
                         break;

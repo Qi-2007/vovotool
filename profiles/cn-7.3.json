@@ -162,7 +162,8 @@
     "followCameraMode": "0x13c",
     "followPreviousMode": "0x140",
     "followManualRotation": "0x4ff",
-    "followAutoRotation": "0x548"
+    "followAutoRotation": "0x548",
+    "mapRewardKind": "0x2c"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -188,7 +189,8 @@
     "worldMap": "KHFBDBNAIDJ",
     "materialClick": "BJINDGDNHLM",
     "sceneModeManager": "KHFPCFCEFAI",
-    "splitController": "IHDKOGBGCEB"
+    "splitController": "IHDKOGBGCEB",
+    "mapRewardTip": "MONGOKGDGJO"
   },
   "functions": [
     {
@@ -970,6 +972,33 @@
       "name": "climbManualOrbit",
       "rva": 246101256,
       "bytes": "080b40f90003c03de117c03d889a00f9"
+    }
+  ],
+  "mapExpedition": [
+    {
+      "name": "mapRewardClick",
+      "rva": 166500796,
+      "bytes": "fe0f1ef8f44f01a9c8eb05d0f30301aa"
+    },
+    {
+      "name": "mapRewardCall",
+      "rva": 231525596,
+      "bytes": "880000b4010840f9e00308aa35f30717"
+    },
+    {
+      "name": "mapRewardCtor",
+      "rva": 169439852,
+      "bytes": "01080529058c01a906c00039040800f9"
+    },
+    {
+      "name": "mapRewardKindRead",
+      "rva": 166728100,
+      "bytes": "082d40b91f150071400c005448ef05d0"
+    },
+    {
+      "name": "mapRewardBind",
+      "rva": 166728124,
+      "bytes": "28fc05d0e20300aa142000f908f945f9"
     }
   ]
 }

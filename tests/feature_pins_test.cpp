@@ -112,10 +112,18 @@ void exercise(const profile::Profile& config){
         assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==-1);
     }
     seed(config.mapResinPins);
+    seed(config.mapExpeditionPins);
     seed(config.handbookDailyPins);
     seed(config.handbookClosePins);
     simulate(0);
     assert(handbookDailyReady&&handbookCloseVerified&&dailyVerified&&tickInstalled&&mapResin::ready);
+    assert(mapExpedition::ready&&expeditionVerified);
+    for(const auto& pin:config.mapExpeditionPins){
+        simulate(pin.rva);
+        assert(!mapExpedition::ready&&expeditionVerified&&mapResin::ready&&tickInstalled);
+    }
+    simulate(0,config.mapRewardClick);
+    assert(!mapExpedition::ready&&expeditionVerified&&mapResin::ready&&tickInstalled);
     for(const auto& pin:config.mapResinPins){
         simulate(pin.rva);
         assert(!mapResin::ready&&craftVerified&&handbookDailyReady&&tickInstalled);
@@ -167,7 +175,7 @@ void exercise(const profile::Profile& config){
     simulate(profile::active->dailyRewardTaken);
     assert(tickInstalled&&craftVerified&&!dailyVerified&&!handbookDailyReady&&expeditionVerified);
     simulate(profile::active->openExpedition);
-    assert(tickInstalled&&craftVerified&&dailyVerified&&!expeditionVerified);
+    assert(tickInstalled&&craftVerified&&dailyVerified&&!expeditionVerified&&!mapExpedition::ready);
     enabled=true;windowFocused=true;stage=2;expeditionEnabled=true;
     assert(!Java_com_qi_vovotool_NativeBridge_expeditionKey(nullptr,nullptr,true));
     assert(!expeditionPending);

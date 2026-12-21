@@ -16,10 +16,8 @@ bool matches(P b,P context,P listener){
     if(!classIs(material,"MonoShopMaterial")||!read<P>(material+l.nativeObject)||
        read<uint32_t>(material+l.shopMaterialId)!=condensedResin)return false;
 
-    if(!classIs(context,c.worldMap)||read<int>(context+l.pageLoaded)!=3)return false;
-    const P page=read<P>(context+l.pageComponent);
-    if(!classIs(page,"MonoInLevelMapPage")||page!=read<P>(context+l.worldMapPage)||
-       !read<P>(page+l.nativeObject))return false;
+    const P page=liveMapPage(context);
+    if(!page)return false;
     const P container=read<P>(page+l.mapCondensedResin);
     if(!classIs(container,"MonoUIContainer")||!read<P>(container+l.nativeObject))return false;
     const P instance=read<P>(container+l.containerInstance);

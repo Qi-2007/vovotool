@@ -15,6 +15,14 @@ P topUiContext(int* depth=nullptr,int belowTop=0){
     if(depth)*depth=count;
     return read<P>(items+offsets().arrayData+(count-1-belowTop)*sizeof(P));
 }
+P liveMapPage(P context){
+    const auto& l=offsets();
+    if(!classIs(context,gameClasses().worldMap)||read<int>(context+l.pageLoaded)!=3)return 0;
+    const P page=read<P>(context+l.pageComponent);
+    if(!classIs(page,"MonoInLevelMapPage")||page!=read<P>(context+l.worldMapPage)||
+       !read<P>(page+l.nativeObject))return 0;
+    return page;
+}
 int effectiveCursor(int raw){
     if(raw!=-1)return raw;
     int depth=0;

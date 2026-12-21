@@ -5,6 +5,7 @@
 #include "crafting.hpp"
 #include "map_resin.hpp"
 #include "expedition.hpp"
+#include "map_expedition.hpp"
 #include "daily_claim.hpp"
 #include "handbook_daily.hpp"
 #include "graphics.hpp"
@@ -59,6 +60,7 @@ void installFeatures(P address) {
     installTeamLoading(address);
     installHandbookDaily(address);
     mapResin::install(address);
+    mapExpedition::install(address);
     teleport::installHooks(address);
     clockSpeedup::install(address);
 #ifdef VOVOTOOL_INTERNAL
