@@ -38,6 +38,9 @@ void exercise(const profile::Profile& config){
         assert(!particleResolution::ready);
         *(unsigned char*)(image+pin.rva)^=1;
     }
+    failAt=image+config.graphicsLayerDisable;
+    particleResolution::install(image);
+    assert(!particleResolution::ready);
     failAt=image+config.graphicsPreCull;
     particleResolution::install(image);
     assert(!particleResolution::ready);

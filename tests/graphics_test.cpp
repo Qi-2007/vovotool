@@ -9,12 +9,12 @@
 #include <android/log.h>
 using P=uintptr_t;
 std::atomic<P> base{0};
-unsigned char fakeMemory[0x6000]{};bool emulate=false;
+unsigned char fakeMemory[0xe000]{};bool emulate=false;
 int64_t nowMs(){return 5000;}
 template<class T>T read(P p,T fallback={}){if(!emulate||p<0x1000||p+sizeof(T)>sizeof(fakeMemory))return fallback;T value;std::memcpy(&value,fakeMemory+p,sizeof(value));return value;}
 template<class T>void write(P p,T value){assert(emulate&&p>=0x1000&&p+sizeof(T)<=sizeof(fakeMemory));std::memcpy(fakeMemory+p,&value,sizeof(value));}
 bool readMemory(P,void*,size_t){return false;}
-bool classIs(P p,const char* n){return emulate&&((p==0x1000&&std::strcmp(n,"PostProcessLayer")==0)||(p==0x2000&&std::strcmp(n,"Camera")==0)||(p==0x3000&&std::strcmp(n,"RenderTexture")==0)||(p==0x5000&&std::strcmp(n,"Texture2D")==0));}
+bool classIs(P p,const char* n){return emulate&&(((p==0x1000||p==0x6000||p==0xa000)&&std::strcmp(n,"PostProcessLayer")==0)||((p==0x2000||p==0x7000||p==0xb000)&&std::strcmp(n,"Camera")==0)||((p==0x3000||p==0x8000||p==0xc000)&&std::strcmp(n,"RenderTexture")==0)||(p==0x5000&&std::strcmp(n,"Texture2D")==0));}
 void* fakeMainCamera(void*){return (void*)0x2000;}
 int (*hookFunction)(void*,void*,void**)=nullptr;
 #include "profile.hpp"
@@ -38,25 +38,27 @@ void fakeCopy(VkCommandBuffer,VkImage,VkImageLayout,VkBuffer,uint32_t,const VkBu
 VkExtent2D seenSwap{};
 VkResult fakeSwap(VkDevice,const VkSwapchainCreateInfoKHR* p,const VkAllocationCallbacks*,VkSwapchainKHR* out){seenSwap=p->imageExtent;*out=(VkSwapchainKHR)900;return VK_SUCCESS;}
 int preparedW=0,preparedH=0;
-void fakePrepare(void*,void*){preparedW=read<int>(0x1094);preparedH=read<int>(0x1098);}
-void fakeRebuild(void*,void*){
-    float gain=read<uint8_t>(0x1160)?read<float>(0x1168):1.f;
-    write<int>(0x40e0,int(std::floor(read<int>(0x1094)*gain))&~1);write<int>(0x40e4,int(std::floor(read<int>(0x1098)*gain))&~1);
+void fakePrepare(void* layer,void*){preparedW=read<int>((P)layer+0x94);preparedH=read<int>((P)layer+0x98);}
+void fakeRebuild(void* object,void*){
+    const P layer=(P)object,native=read<P>(read<P>(layer+0xb8)+0x10);
+    float gain=read<uint8_t>(layer+0x160)?read<float>(layer+0x168):1.f;
+    write<int>(native+0xe0,int(std::floor(read<int>(layer+0x94)*gain))&~1);
+    write<int>(native+0xe4,int(std::floor(read<int>(layer+0x98)*gain))&~1);
 }
 static int seenSecondW,seenSecondH;
 static float seenGain;
 static int refreshCount;
 static void fakePreCull(void* layer,void* method){
     fakePrepare(layer,method);
-    seenSecondW=read<int>(0x109c);
-    seenSecondH=read<int>(0x10a0);
-    seenGain=read<float>(0x1168);
+    seenSecondW=read<int>((P)layer+0x9c);
+    seenSecondH=read<int>((P)layer+0xa0);
+    seenGain=read<float>((P)layer+0x168);
 }
 static void fakeUpdate(void* layer,void* method){
-    if(!read<uint8_t>(0x1085))return;
-    write<uint8_t>(0x1085,0);
+    if(!read<uint8_t>((P)layer+0x85))return;
+    write<uint8_t>((P)layer+0x85,0);
     refreshCount++;
-    write<int>(0x10b0,renderOutputWidth.load());write<int>(0x10b4,renderOutputHeight.load());
+    write<int>((P)layer+0xb0,renderOutputWidth.load());write<int>((P)layer+0xb4,renderOutputHeight.load());
     rebuildSceneHook(layer,method);
 }
 
@@ -75,7 +77,9 @@ static void checkParticleResolution(const profile::Profile& config){
     realPostProcessUpdate=fakeUpdate;
     particleResolution::originalPreCull=fakePreCull;
     particleResolution::ready=true;
-    particleResolution::alignedLayer=0;
+    particleResolution::layers.clear();
+    particleResolution::publish();
+    particleResolution::originalDisable=+[](void*,void*){};
     refreshCount=0;
     void* layer=(void*)0x1000;
     write<uint8_t>(0x10d1,0);
@@ -107,11 +111,11 @@ static void checkParticleResolution(const profile::Profile& config){
     c.resolution=false;postProcessUpdateHook(layer,nullptr);c.resolution=true;
     c.active=false;postProcessUpdateHook(layer,nullptr);c.active=true;
     particleResolution::ready=false;postProcessUpdateHook(layer,nullptr);particleResolution::ready=true;
-    assert(!refreshCount&&!particleResolution::alignedLayer);
+    assert(!refreshCount&&!particleResolution::keepHalfSize);
 
     postProcessUpdateHook(layer,nullptr);
     assert(refreshCount==1&&read<int>(0x40e0)==2040&&read<int>(0x40e4)==916);
-    assert(renderScaleStatus==1&&particleResolution::alignedLayer==0x1000);
+    assert(renderScaleStatus==1&&particleResolution::layers.at(0x1000).aligned);
     postProcessUpdateHook(layer,nullptr);
     assert(refreshCount==1);
     for(bool effects:{false,true}){
@@ -143,21 +147,63 @@ static void checkParticleResolution(const profile::Profile& config){
     postProcessUpdateHook(layer,nullptr);
     postProcessUpdateHook(layer,nullptr);
     particleResolution::preCull(layer,nullptr);
-    assert(refreshCount==2&&!particleResolution::alignedLayer&&preparedW==1280&&preparedH==574);
+    assert(refreshCount==2&&!particleResolution::keepHalfSize&&preparedW==1280&&preparedH==574);
     assert(read<int>(0x40e0)==1280&&read<int>(0x40e4)==574);
     assert(chooseRenderSize(1020,458,true,c).newWidth==2040);
 
-    // The previous scene was destroyed before it received a switch-off.
-    particleResolution::alignedLayer=0x1800;
-    write<uint8_t>(0x10d1,1);
+    // The two camera views render at full width and are composited later.
+    renderOutputWidth=c.width=1920;renderOutputHeight=c.height=864;
+    for(P L:{0x1000,0x6000,0xa000}){
+        write<P>(L+0x260,L+0x1000);
+        write<P>(L+0x1010,L+0x1100);
+        write<P>(L+0xb8,L+0x2000);
+        write<P>(L+0x2010,L+0x3000);
+        write<int>(L+0xb0,c.width);write<int>(L+0xb4,c.height);
+        write<int>(L+0x94,1280);write<int>(L+0x98,576);
+        write<int>(L+0x9c,1280);write<int>(L+0xa0,576);
+        fakeRebuild((void*)L,nullptr);
+    }
+    write<uint8_t>(0x5500,1);
+    write<uint8_t>(0x60d1,1);
+    write<int>(0x7100+offsets().cameraDualMode,2);
+    void* right=(void*)0x6000;
+    void* extra=(void*)0xa000;
+    postProcessUpdateHook(right,nullptr);
     postProcessUpdateHook(layer,nullptr);
-    assert(particleResolution::alignedLayer==0x1800);
-    write<uint8_t>(0x10d1,0);
+    postProcessUpdateHook(extra,nullptr);
+    assert(particleResolution::layers.size()==3&&refreshCount==5);
+    for(auto view:{layer,right,extra,right,layer}){
+        postProcessUpdateHook(view,nullptr);
+        particleResolution::preCull(view,nullptr);
+        assert(preparedW==1920&&preparedH==864&&seenSecondW==1920&&seenSecondH==864);
+        assert(read<int>((P)view+0x30e0)==1920&&read<int>((P)view+0x30e4)==864);
+        assert(read<int>((P)view+0x94)==1280&&read<int>((P)view+0xa0)==576);
+    }
+    assert(refreshCount==5&&!chooseRenderSize(960,432,true,c).changed());
+    particleResolution::disable(extra,nullptr);
+    assert(particleResolution::layers.size()==2&&particleResolution::keepHalfSize);
+    struct SizePair {int w,h;};
+    for(auto size:{SizePair{512,512},SizePair{960,432},SizePair{480,216},SizePair{960,864}}){
+        write<int>(0xd0e0,size.w);write<int>(0xd0e4,size.h);
+        postProcessUpdateHook(extra,nullptr);
+        particleResolution::preCull(extra,nullptr);
+        assert(preparedW==1280&&refreshCount==5);
+    }
+    write<P>(0x60a8,0xc000); // redirected to a small offscreen texture
+    particleResolution::preCull(right,nullptr);
+    assert(preparedW==1280);
+    write<P>(0x60a8,0);
+    write<uint8_t>(0x5500,0);
+    postProcessUpdateHook(right,nullptr);
+    assert(read<int>(0x90e0)==1280&&read<int>(0x40e0)==1920&&particleResolution::keepHalfSize);
     postProcessUpdateHook(layer,nullptr);
-    assert(!particleResolution::alignedLayer&&refreshCount==2);
-    particleResolution::alignedLayer=0x1800;
-    rebuildSceneHook(layer,nullptr);
-    assert(!particleResolution::alignedLayer&&chooseRenderSize(1020,458,true,c).changed());
+    assert(read<int>(0x40e0)==1280&&refreshCount==7&&!particleResolution::keepHalfSize);
+    write<uint8_t>(0x5500,1);
+    rebuildSceneHook(right,nullptr);
+    particleResolution::disable(right,nullptr);
+    assert(!particleResolution::keepHalfSize&&particleResolution::layers.empty());
+    particleResolution::preCull(right,nullptr);
+    assert(preparedW==1280&&chooseRenderSize(960,432,true,c).changed());
     profile::active=&config;
 }
 int main(){

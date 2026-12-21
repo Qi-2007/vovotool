@@ -7,7 +7,7 @@
 | 国服 | [cn-7.3.json](../profiles/cn-7.3.json) | `com.miHoYo.Yuanshen` | `4747e8f0e2caf1134bc77e435e18a0580ca09b51` |
 | 国际服 | [global-7.3.json](../profiles/global-7.3.json) | `com.miHoYo.GenshinImpact` | `fb64838841d8e283d2746dda269ef9269838a17f` |
 
-0.2 公开版的两份配置各包含 128 个指纹，其中[地图浓缩树脂入口](portable-tools.md#地图浓缩树脂入口)有九处独立校验，[半透明锐化适配](graphics.md#半透明锐化与自定义分辨率)有三处独立校验。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
+0.2.1 公开版的两份配置各包含 130 个指纹，其中[地图浓缩树脂入口](portable-tools.md#地图浓缩树脂入口)有九处独立校验，[半透明锐化适配](graphics.md#半透明锐化与自定义分辨率)有五处独立校验。内部版在构建时合并各区服的增量配置，详见[构建版本](feature-modules.md#构建版本)。
 
 ## 配置隔离
 

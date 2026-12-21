@@ -147,7 +147,8 @@
     "materialClickOwner": "0x10",
     "materialClickAction": "0x18",
     "materialClickMode": "0x20",
-    "shopMaterialId": "0x60"
+    "shopMaterialId": "0x60",
+    "cameraDualMode": "0xac4"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -857,6 +858,16 @@
       "name": "graphicsParticleMode",
       "rva": 87840028,
       "bytes": "287508d008714a391f05007161010054"
+    },
+    {
+      "name": "graphicsDualCameraMode",
+      "rva": 283817044,
+      "bytes": "a00000b4080840f9680000b400c54ab9"
+    },
+    {
+      "name": "graphicsLayerDisable",
+      "rva": 151976124,
+      "bytes": "ff4302d1fe3300f9f65707a9f44f08a9"
     }
   ]
 }
