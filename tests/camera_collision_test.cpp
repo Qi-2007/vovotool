@@ -40,6 +40,7 @@ void exercise(const profile::Profile& config){
     show("MonoInLevelMainPage");
     cameraCollision::originalTick=simulateCamera;
     cameraCollision::status=1;
+    cameraCollision::climbReady=true;
     enabled=false;
     auto tick=[&](int mode,int skip,int event,int during,void* pose=(void*)2){
         inputState.fill(0x55);
@@ -66,11 +67,35 @@ void exercise(const profile::Profile& config){
     tick(0,0,2,0);
     tick(0,0,0,0,nullptr);
     for(int mode:{1,2,-1,3})tick(mode,0,0,0);
+    write<int>(component+l.collisionPanelState,2);
+    tick(0,0,0,1); // action panel changes one frame before the camera mode
+    tick(1,0,0,1);
+    nested=true;tick(1,0,0,1);
+    fail=true;tick(1,0,0,1);fail=false;
+    Java_com_qi_vovotool_NativeBridge_configureCameraCollision(nullptr,nullptr,JNI_FALSE);
+    tick(1,0,0,0);
+    Java_com_qi_vovotool_NativeBridge_configureCameraCollision(nullptr,nullptr,JNI_TRUE);
+    tick(1,0,1,1);
+    tick(1,0,2,0);
+    tick(1,2,0,2);
+    tick(2,0,0,0);
+    cameraCollision::climbReady=false;
+    tick(1,0,0,0);
+    tick(0,0,0,1);
+    cameraCollision::climbReady=true;
     for(auto name:{"MonoInLevelMapPage","MonoInLevelGachaPage","MonoInLevelPhotographPage"}){
         show(name);
         tick(0,0,0,0);
+        tick(1,0,0,0);
     }
     show("MonoInLevelMainPage");
+    for(int action:{0,1,3,4,6,8,-1}){
+        write<int>(component+l.collisionPanelState,action);
+        tick(1,0,0,0);
+    }
+    write<int>(component+l.collisionPanelState,0);
+    tick(1,0,0,0); // landing, no stale climb state
+    tick(0,0,0,1);
     for(int status:{0,-1,-2}){
         cameraCollision::status=status;
         tick(0,0,0,0);
@@ -88,5 +113,5 @@ void exercise(const profile::Profile& config){
 int main(){
     exercise(profile::cn);
     exercise(profile::global);
-    puts("PASS: camera collision modes, UI guards, forwarding, live toggle and scoped restoration");
+    puts("PASS: climbing/landing, camera collision modes, UI guards, forwarding, live toggle and scoped restoration");
 }

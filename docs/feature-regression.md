@@ -49,11 +49,13 @@
 
 ## 禁用镜头碰撞处理
 
-参考 [Fufu 的镜头碰撞实现](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/4955579d4a9e5211b694966e69f0dfd9bba8ed0c/FufuLauncher.UnlockerIsland/CameraCollision/CameraCollision.cpp)。开关在「管理 → 画面」，默认关闭。只在主界面的普通跟随镜头下生效。地图、祈愿、拍照、平行镜头和过场保留原有处理。角色移动与场景碰撞规则保持不变。
+参考 [Fufu 的镜头碰撞实现](https://github.com/FufuLauncher/FufuLauncher.UnlockerIsland/blob/4955579d4a9e5211b694966e69f0dfd9bba8ed0c/FufuLauncher.UnlockerIsland/CameraCollision/CameraCollision.cpp)。开关在「管理 → 画面」，默认关闭。只在主界面的普通跟随和攀爬镜头下生效。地图、祈愿、拍照、非攀爬时的平行镜头和过场保留原有处理。角色移动与场景碰撞规则保持不变。
 
-7.3 的 `FCPGFOAPCLG.IJCCDKDAHBA` 入口为国服 `0x88b2e2c`、国际服 `0x8f670b0`。校验入口、碰撞判断、`LookAt` 读取和事件目标判断。传入的 `JPIPEBDMJPD` 是未装箱的引用参数。仅当模式（+0x240）为 Normal、跳过标志（+0x291）为 0 且事件目标标志（+0x293）为有效布尔值时，在原函数执行期间临时将跳过标志设为 1。`cameraCollisionState` 依次记录安装状态与开关值。
+7.3 的 `FCPGFOAPCLG.IJCCDKDAHBA` 入口为国服 `0x88b2e2c`、国际服 `0x8f670b0`。校验入口、碰撞判断、`LookAt` 读取和事件目标判断。传入的 `JPIPEBDMJPD` 是未装箱的引用参数。仅当模式（+0x240）为 Normal 或攀爬时的 Parallel、跳过标志（+0x291）为 0 且事件目标标志（+0x293）为有效布尔值时，在原函数执行期间临时将跳过标志设为 1。`cameraCollisionState` 依次记录安装状态与开关值。
 
-[原生测试](../tests/camera_collision_test.cpp)覆盖两服页面识别、镜头模式、参数转发、开关和异常恢复。实机回归时让角色背靠墙，保持镜头距离并转动视角，对照开关前后镜头是否自动拉近。再检查进入地图、祈愿和拍照页面后返回的表现。
+0.2.3 在魅族 20 Pro 国服 7.3 实测，起攀时主界面动作面板先由普通状态变为 Climb（2），随后镜头从 Normal（0）切换为 Parallel（1）。旧版只处理 Normal。新版逐次读取 `MonoInLevelMainPage.currentActionPanelState`（+0x2c8），仅在攀爬时将 Parallel 纳入处理。两服独立校验动作状态的读写位置，校验失败时仍保留普通跟随镜头的适配。
+
+[原生测试](../tests/camera_collision_test.cpp)覆盖两服页面识别、攀爬和落地、镜头模式、参数转发、开关和异常恢复。实机回归时让角色背靠墙，保持镜头距离并转动视角，对照开关前后镜头是否自动拉近。再检查进入地图、祈愿和拍照页面后返回的表现。
 
 用户反馈 0.1.46 的「禁用镜头碰撞处理」功能测试正常，未注明测试区服。
 

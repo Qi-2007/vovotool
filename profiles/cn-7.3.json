@@ -157,7 +157,8 @@
     "fovStateCamera": "0x40",
     "cameraPairMap": "0x168",
     "cameraPairEntries": "0x28",
-    "pairedUnityCamera": "0x530"
+    "pairedUnityCamera": "0x530",
+    "collisionPanelState": "0x2c8"
   },
   "classes": {
     "manager": "IPMOMCBHCEE",
@@ -916,6 +917,18 @@
       "name": "zoomPairCamera",
       "rva": 220802724,
       "bytes": "009842f9c0035fd6fe4fbfa9684f0490"
+    }
+  ],
+  "climbCamera": [
+    {
+      "name": "climbPanelStateRead",
+      "rva": 177265828,
+      "bytes": "00c842b9c0035fd6fe4fbfa9489d05f0"
+    },
+    {
+      "name": "climbPanelStateWrite",
+      "rva": 177249320,
+      "bytes": "93ca02b96cf0ff97689f05d000a547f9"
     }
   ]
 }
