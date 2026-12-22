@@ -259,6 +259,11 @@
       "bytes": "fe5fbda9f65701a9f44f02a9749406d0"
     },
     {
+      "name": "actorShowMessage",
+      "rva": 160281488,
+      "bytes": "481b06d0e10300aa089d50391f050071"
+    },
+    {
       "name": "switchInputMode",
       "rva": 244347996,
       "bytes": "ff8302d1e83300fdfe3700f9f85f07a9"

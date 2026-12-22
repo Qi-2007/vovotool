@@ -29,6 +29,7 @@ void exercise(const profile::Profile& config){
     hookFunction=fakeHook;
     seed(profile::active->corePins);seed(profile::active->craftPins);seed(profile::active->expeditionPins);seed(profile::active->dailyPins);
     seed(profile::active->mapMousePins);seed(profile::active->menuMousePins);seed(profile::active->menuTapPins);seed(profile::active->uidPins);
+    seed(config.gameNoticePins);
     seed(config.particleResolutionPins);
     for(const auto& pin:config.particleResolutionPins){
         particleResolution::install(image);
@@ -62,6 +63,11 @@ void exercise(const profile::Profile& config){
     simulate(0);
     assert(tickInstalled&&fovStatus==1&&burstAnimationStatus==1&&fogStatus==1&&damageText::status==1);
     assert(underwaterMask::status==1&&cameraCollision::status==1);
+    assert(gameNotice::verified);
+    for(const auto& pin:config.gameNoticePins){
+        simulate(pin.rva);
+        assert(!gameNotice::verified&&dailyVerified&&tickInstalled);
+    }
     assert(fovZoom::ready);
     for(const auto& pin:config.fovZoomPins){
         simulate(pin.rva);

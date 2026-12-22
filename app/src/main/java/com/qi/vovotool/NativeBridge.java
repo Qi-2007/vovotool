@@ -32,6 +32,8 @@ public final class NativeBridge {
     public static native void configureDaily(boolean enabled);
     public static native boolean dailyKey(boolean down);
     public static native int[] dailyState();
+    static native long queueGameNotice(String message);
+    static native boolean takeGameNoticeFallback(long ticket);
     public static native void configureFocusGuard(boolean active);
     public static native int[] focusState();
     public static native void configureGraphics(boolean enabled,boolean resolution,int width,int height,int nativeWidth,int nativeHeight,int fps,boolean effects,int vegetation,int path);

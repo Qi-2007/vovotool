@@ -11,6 +11,7 @@
 #include "teleport_animation.hpp"
 #include "clock_speedup.hpp"
 #include "crafting.hpp"
+#include "game_notice.hpp"
 #include "daily_claim.hpp"
 #include "expedition.hpp"
 #include "focus_guard.hpp"

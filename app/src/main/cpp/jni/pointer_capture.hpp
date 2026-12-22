@@ -1,7 +1,10 @@
 #pragma once
 
 extern "C" JNIEXPORT void JNICALL Java_com_qi_vovotool_NativeBridge_setCaptureState(JNIEnv*,jclass,jboolean cap,jboolean focus){
-    if(windowFocused.exchange(focus)!=static_cast<bool>(focus)&&focus)focusWarmUntil=nowMs()+400;
+    if(windowFocused.exchange(focus)!=static_cast<bool>(focus)){
+        if(focus)focusWarmUntil=nowMs()+400;
+        else gameNotice::cancel();
+    }
     if(!focus){std::lock_guard<std::mutex> guard(keyMutex);heldKeys=pendingKeys=0;craftKeyHeld=false;dailyKeyHeld=false;expeditionKeyHeld=false;}
     if(captured.exchange(cap)!=static_cast<bool>(cap)){
         std::lock_guard<std::mutex> guard(inputMutex);relativeX=relativeY=scrollX=scrollY=0;buttons=pendingButtons=0;suppressUntil=nowMs()+150;

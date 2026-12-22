@@ -146,9 +146,22 @@ public final class CaptureController {
     }
     void notice(String message) {
         main.post(() -> {
-            if (!stopped && activity.hasWindowFocus())
-                android.widget.Toast.makeText(activity, message, android.widget.Toast.LENGTH_SHORT).show();
+            if (stopped || !activity.hasWindowFocus()) return;
+            long ticket = NativeBridge.queueGameNotice(message);
+            if (ticket == 0) {
+                showFallback(message);
+                return;
+            }
+            // No ready game tick, or the managed string could not be created.
+            main.postDelayed(() -> {
+                if (NativeBridge.takeGameNoticeFallback(ticket) && !stopped && activity.hasWindowFocus())
+                    showFallback(message);
+            }, 1000);
         });
+    }
+
+    private void showFallback(String message) {
+        android.widget.Toast.makeText(activity, message, android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private final Runnable captureLoop = new Runnable() {

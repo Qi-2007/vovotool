@@ -3,6 +3,7 @@
 #include "feature_pins.hpp"
 #include "uid_visibility.hpp"
 #include "crafting.hpp"
+#include "game_notice.hpp"
 #include "map_resin.hpp"
 #include "expedition.hpp"
 #include "map_expedition.hpp"
@@ -36,6 +37,7 @@
 #endif
 
 void verifyFeatures(P address) {
+    gameNotice::verified=pinsMatch(address,profile::active->gameNoticePins);
     craftVerified=pinsMatch(address,profile::active->craftPins);
     dailyVerified=pinsMatch(address,profile::active->dailyPins);
     expeditionVerified=pinsMatch(address,profile::active->expeditionPins);
@@ -74,6 +76,7 @@ void updateFrameFeatures(P b) {
 }
 
 void updateReadyFeatures(P b) {
+    gameNotice::update(b);
     updateUidVisibility(b);
     updateCrafting(b);
     updateExpedition(b);

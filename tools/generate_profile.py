@@ -15,6 +15,7 @@ DISPATCHERS = {
             "escapeRoutePredicate escapeRouteCall escapeHandler switchInputMode",
     "craft": "openPageByName stringFromUtf16",
     "daily": "dailyClaimCallback dailyRewardTaken",
+    "gameNotice": "stringFromUtf16 actorShowMessage",
     "expedition": "openExpedition",
     "uid": "uidTextSetter textPopulateMesh objectName stringFromUtf16 componentTransform "
            "componentGameObject transformParent objectSetActive objectActiveSelf",
